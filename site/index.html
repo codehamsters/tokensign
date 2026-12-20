@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokenSign · Sign PDFs with your USB DSC token, free</title>
+<meta name="description" content="Free, open-source app to sign PDFs with your Indian DSC USB token (HyperPKI, ePass2003, ProxKey, mToken, SafeNet and more) on Mac and Windows. Same steps as Adobe, valid in Adobe Reader.">
+<link rel="icon" href="/favicon.png">
+<meta property="og:title" content="TokenSign: sign PDFs with your USB DSC token, free">
+<meta property="og:description" content="Same steps as Adobe. Any token. Mac and Windows. Free and open source.">
+<meta property="og:image" content="/app-sign.webp">
+<style>
+  :root { --bg:#fbfaf7; --text:#1d1d1b; --muted:#6b6a66; --line:#dcd9d1; --accent:#1f6f4a; --radius:12px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151513; --text:#ecebe6; --muted:#9b9a94; --line:#34332f; --accent:#5fc893; }
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  a { color:var(--accent); }
+  .wrap { max-width:1060px; margin:0 auto; padding:0 24px; }
+  nav { display:flex; align-items:center; gap:18px; padding:18px 0; }
+  nav .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; color:var(--text); text-decoration:none; }
+  nav .brand img { width:30px; height:30px; }
+  nav .grow { flex:1; }
+  nav a.l { color:var(--muted); text-decoration:none; font-size:15px; }
+  nav a.l:hover { color:var(--text); }
+
+  .btn { display:inline-flex; align-items:center; gap:8px; background:none; color:var(--accent); font:inherit; font-weight:650;
+         padding:10px 16px; border:1px solid transparent; border-radius:var(--radius); text-decoration:none; cursor:pointer;
+         transition:border-color .15s ease-out, transform .15s ease-out, box-shadow .15s ease-out; }
+  .btn:hover, .btn:focus-visible { outline:none; border-color:var(--accent); transform:translateY(-1px);
+         box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .btn.primary { font-size:19px; padding:12px 18px; margin-left:-18px; }
+  .btn small { color:var(--muted); font-weight:500; font-size:13px; }
+
+  header.hero { display:grid; grid-template-columns: 1.05fr 1fr; gap:44px; align-items:center; padding:48px 0 64px; }
+  .hero h1 { font-size:clamp(34px, 5vw, 54px); line-height:1.05; letter-spacing:-.025em; margin:0 0 18px; }
+  .hero h1 em { font-style:normal; color:var(--accent); }
+  .hero p.lead { font-size:19px; color:var(--muted); margin:0 0 26px; max-width:34em; }
+  .hero .cta { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .hero .meta { margin-top:14px; color:var(--muted); font-size:14px; }
+  .shot { border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.10); }
+  .shot img { display:block; width:100%; height:auto; }
+
+  section { padding:56px 0; border-top:1px solid var(--line); }
+  section h2 { font-size:30px; letter-spacing:-.015em; margin:0 0 8px; }
+  section p.sub { color:var(--muted); margin:0 0 30px; max-width:46em; }
+
+  .grid3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; }
+  .feat h3 { margin:0 0 6px; font-size:18px; }
+  .feat p { margin:0; color:var(--muted); font-size:16px; }
+
+  .steps { counter-reset:s; display:grid; grid-template-columns:repeat(5, 1fr); gap:18px; padding:0; margin:0; list-style:none; }
+  .steps li { counter-increment:s; border-top:2px solid var(--accent); padding-top:12px; font-size:16px; }
+  .steps li::before { content:counter(s); display:block; font-weight:700; color:var(--accent); font-size:22px; margin-bottom:4px; }
+
+  .dl { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; }
+  .card { border:1px solid var(--line); border-radius:var(--radius); padding:20px; display:flex; flex-direction:column; gap:6px;
+          transition:border-color .15s ease-out; }
+  .card.suggest { border-color:var(--accent); box-shadow:inset 0 3px 0 var(--accent); }
+  .card h3 { margin:0; font-size:18px; }
+  .card p { margin:0 0 10px; color:var(--muted); font-size:14px; flex:1; }
+  .card .btn { align-self:flex-start; padding-left:0; padding-right:0; border:0; }
+  .card .btn:hover { transform:none; box-shadow:none; text-decoration:underline; text-underline-offset:4px; }
+  .card .alt { font-size:14px; }
+  .tag { font-size:12px; color:var(--accent); font-weight:650; text-transform:uppercase; letter-spacing:.06em; min-height:18px; }
+
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:13px; text-transform:uppercase; letter-spacing:.05em; }
+  code { font:13.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  details { border-bottom:1px solid var(--line); padding:14px 0; }
+  details summary { cursor:pointer; font-weight:650; list-style:none; display:flex; justify-content:space-between; gap:12px; }
+  details summary::after { content:"+"; color:var(--accent); font-weight:700; }
+  details[open] summary::after { content:"–"; }
+  details p, details ol { color:var(--muted); margin:10px 0 0; }
+
+  footer { border-top:1px solid var(--line); padding:28px 0 48px; color:var(--muted); font-size:14px; display:flex; gap:18px; flex-wrap:wrap; }
+  footer .grow { flex:1; }
+
+  @media (max-width: 900px) {
+    header.hero { grid-template-columns:1fr; padding-top:20px; }
+    .grid3, .dl { grid-template-columns:1fr 1fr; }
+    .steps { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width: 560px) { .grid3, .dl, .steps { grid-template-columns:1fr; } nav a.l { display:none; } }
+  @media (prefers-reduced-motion: reduce) { .btn { transition:none; } .btn:hover { transform:none; } html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="/"><img src="/icon.png" alt="">TokenSign</a>
+    <span class="grow"></span>
+    <a class="l" href="#how">How it works</a>
+    <a class="l" href="#tokens">Tokens</a>
+    <a class="l" href="#faq">FAQ</a>
+    <a class="btn" href="https://github.com/codehamsters/tokensign">GitHub</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Sign PDFs with your <em>DSC token</em>.<br>No Adobe subscription.</h1>
+      <p class="lead">TokenSign is a free, open-source app for signing PDFs with your USB digital signature token.
+        It follows the same steps as Adobe and works with any token, on Mac and Windows.</p>
+      <div class="cta">
+        <a class="btn primary" id="heroDl" href="#download">Download</a>
+        <a class="btn" href="#how">See how it works</a>
+      </div>
+      <div class="meta" id="ver">Free · Open source (MIT) · Works offline</div>
+    </div>
+    <div class="shot"><img src="/app-sign.webp" alt="TokenSign showing the 'Sign as' dialog with a signature preview" width="1280" height="860"></div>
+  </header>
+</div>
+
+<section>
+  <div class="wrap grid3">
+    <div class="feat"><h3>Any token, detected automatically</h3>
+      <p>HyperPKI, ePass2003, ProxKey, mToken, Trust Key, SafeNet, Gemalto, Bit4id and more. Plug it in and pick your name.</p></div>
+    <div class="feat"><h3>Valid in Adobe Reader</h3>
+      <p>Signatures use the PAdES standard, the same format Adobe Acrobat produces, so recipients see a valid signature.</p></div>
+    <div class="feat"><h3>Private by design</h3>
+      <p>Your key never leaves the token and your PIN is never stored. Documents stay on your computer and nothing is uploaded.</p></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Same five steps as Adobe</h2>
+    <p class="sub">If you have signed with Acrobat before, you already know how to use TokenSign.</p>
+    <ol class="steps">
+      <li>Open the PDF, or right-click it and choose Open With > TokenSign.</li>
+      <li>Click <b>Digitally sign</b> and drag a box where the signature goes.</li>
+      <li>Pick your Digital ID from the token.</li>
+      <li>Check the preview and add a reason or location if you want.</li>
+      <li>Choose where to save and enter your token PIN. Done.</li>
+    </ol>
+    <div class="shot" style="margin-top:34px"><img src="/app-signed.webp" alt="A signed PDF in TokenSign with a confirmation line" width="1280" height="860" loading="lazy"></div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="sub">Install your token's driver first, from the token vendor or your DSC provider. If Adobe or the GST portal already sees your token, the driver is installed.</p>
+    <div class="dl">
+      <div class="card" data-os="mac-arm">
+        <span class="tag"></span>
+        <h3>Mac · Apple Silicon</h3>
+        <p>M1, M2, M3, M4 and newer. macOS 12 or later.</p>
+        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-mac-apple-silicon.dmg">Download .dmg</a>
+      </div>
+      <div class="card" data-os="mac-intel">
+        <span class="tag"></span>
+        <h3>Mac · Intel</h3>
+        <p>Intel Macs, <b>and</b> Apple Silicon Macs whose token driver is Intel-only (runs through Rosetta).</p>
+        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-mac-intel.dmg">Download .dmg</a>
+      </div>
+      <div class="card" data-os="win">
+        <span class="tag"></span>
+        <h3>Windows</h3>
+        <p>Windows 10 and 11, 64-bit. Installs without admin rights.</p>
+        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-Setup-Windows-x64.exe">Download installer</a>
+        <a class="alt" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-windows-x64-portable.zip">Portable .zip</a>
+      </div>
+      <div class="card" data-os="linux">
+        <span class="tag"></span>
+        <h3>Linux</h3>
+        <p>64-bit. Needs <code>pcscd</code> and your token's driver.</p>
+        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-linux-x64.tar.gz">Download .tar.gz</a>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:22px;font-size:15px">
+      First launch on Mac: right-click TokenSign in Applications and choose <b>Open</b>. On macOS 15 or later, go to System Settings > Privacy &amp; Security and click <b>Open Anyway</b>.
+      On Windows, if SmartScreen appears, click <b>More info > Run anyway</b>. This only happens because the app isn't commercially code-signed yet.
+      <a href="https://github.com/codehamsters/tokensign/releases">All releases</a>.
+    </p>
+  </div>
+</section>
+
+<section id="tokens">
+  <div class="wrap">
+    <h2>Supported tokens</h2>
+    <p class="sub">TokenSign finds your token's driver on its own and asks it which tokens are plugged in. It also reads certificates from the Windows certificate store and the macOS keychain, the same places Adobe looks. So a token works even if it isn't in this table.</p>
+    <table>
+      <thead><tr><th>Token</th><th>Maker</th><th>Windows driver</th><th>macOS driver</th></tr></thead>
+      <tbody>
+        <tr><td>HyperPKI HYP2003</td><td>Hypersecu</td><td><code>eps2003csp11v2.dll</code></td><td><code>libcastle_v2.1.0.0.dylib</code></td></tr>
+        <tr><td>ePass2003</td><td>Feitian</td><td><code>eps2003csp11.dll</code></td><td><code>libcastle.1.0.0.dylib</code></td></tr>
+        <tr><td>ProxKey</td><td>Watchdata</td><td><code>SignatureP11.dll</code></td><td><code>libwdpkcs_Proxkey.dylib</code></td></tr>
+        <tr><td>mToken CryptoID</td><td>Longmai</td><td><code>CryptoIDA_pkcs11.dll</code></td><td><code>libcryptoida_pkcs11.dylib</code></td></tr>
+        <tr><td>Trust Key</td><td>Trust Key</td><td><code>TRUSTKEYP11_ND_v34.dll</code></td><td>Windows store / keychain</td></tr>
+        <tr><td>Watchdata</td><td>Watchdata</td><td><code>wdpkcs.dll</code></td><td><code>libwdpkcs.dylib</code></td></tr>
+        <tr><td>SafeNet eToken 5110</td><td>Thales</td><td><code>eTPKCS11.dll</code></td><td><code>libeTPkcs11.dylib</code></td></tr>
+        <tr><td>Gemalto IDPrime</td><td>Thales</td><td><code>IDPrimePKCS11.dll</code></td><td><code>libIDPrimePKCS11.dylib</code></td></tr>
+        <tr><td>Bit4id</td><td>Bit4id</td><td><code>bit4xpki.dll</code></td><td><code>libbit4xpki.dylib</code></td></tr>
+        <tr><td>Precision Innait, StarKey, Athena, YubiKey, OpenSC cards</td><td>Various</td><td colspan="2">Their PKCS#11 driver, or the Windows store / keychain</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:16px;font-size:15px">Is your token not detected? <a href="https://github.com/codehamsters/tokensign/issues/new">Tell us its driver file name</a> and we'll add it.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>Will the signature be valid in Adobe Reader?</summary>
+      <p>Yes. TokenSign creates standard PAdES signatures, the same kind Acrobat creates. Adobe trusts certificates from Indian licensed CAs (issued under India's CCA) through its Approved Trust List, so a normal Class 3 DSC signature shows as valid.</p></details>
+    <details><summary>Do I need emSigner, mSigner or another signer utility?</summary>
+      <p>No. Those utilities connect government websites (GST, MCA, Income Tax) to your token through the browser. Adobe doesn't use them for PDF signing, and neither does TokenSign: both talk to your token's driver directly. Keep them installed if you use those portals. They don't conflict with TokenSign.</p></details>
+    <details><summary>Is my PIN or document sent anywhere?</summary>
+      <p>No. TokenSign runs only on your computer. The token signs a fingerprint of the document inside the device, the private key can't be copied out, and the PIN is used once and never saved.</p></details>
+    <details><summary>My token isn't listed.</summary>
+      <ol>
+        <li>Check that the token is plugged in and its driver is installed, then click Refresh.</li>
+        <li>On an Apple Silicon Mac, an "architecture" message means your driver is Intel-only. Use the <b>Mac · Intel</b> download.</li>
+        <li>Click <b>Token not listed?</b> and paste your driver's path. Adobe shows it under Preferences > Signatures > PKCS#11 Modules.</li>
+      </ol></details>
+    <details><summary>What if I enter the wrong PIN?</summary>
+      <p>TokenSign tells you right away and never retries on its own. Most tokens lock after 3 to 10 wrong attempts, so check the PIN before you try again.</p></details>
+    <details><summary>Can I add more than one signature?</summary>
+      <p>Yes. After signing, click Digitally sign again. Each signature is added on top, and the earlier ones stay valid.</p></details>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>TokenSign · Free and open source under the MIT license</span>
+    <span class="grow"></span>
+    <a href="https://github.com/codehamsters/tokensign">Source code</a>
+    <a href="https://github.com/codehamsters/tokensign/releases">Releases</a>
+    <a href="https://github.com/codehamsters/tokensign/issues">Report an issue</a>
+  </footer>
+</div>
+
+<script>
+  // Point the main button at the right download for this computer.
+  (async () => {
+    const ua = navigator.userAgent;
+    let os = /Windows/i.test(ua) ? "win" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? "linux" : null;
+    if (os === "mac") {
+      os = "mac-arm";
+      try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          const v = await navigator.userAgentData.getHighEntropyValues(["architecture"]);
+          if (v.architecture === "x86") os = "mac-intel";
+        } else {
+          const gl = document.createElement("canvas").getContext("webgl");
+          const r = gl && gl.getExtension("WEBGL_debug_renderer_info");
+          const name = r ? gl.getParameter(r.UNMASKED_RENDERER_WEBGL) : "";
+          if (/Intel|AMD|Radeon/i.test(name)) os = "mac-intel";
+        }
+      } catch (e) {}
+    }
+    const card = os && document.querySelector(`.card[data-os="${os}"]`);
+    if (card) {
+      card.classList.add("suggest");
+      card.querySelector(".tag").textContent = "For this computer";
+      const a = card.querySelector(".btn"), hero = document.getElementById("heroDl");
+      hero.href = a.href;
+      hero.textContent = "Download for " + card.querySelector("h3").textContent;
+    }
+    try {
+      const r = await fetch("https://api.github.com/repos/codehamsters/tokensign/releases/latest");
+      if (r.ok) {
+        const j = await r.json();
+        document.getElementById("ver").textContent = `Version ${j.tag_name.replace(/^v/, "")} · Free · Open source (MIT) · Works offline`;
+      }
+    } catch (e) {}
+  })();
+</script>
+</body>
+</html>
