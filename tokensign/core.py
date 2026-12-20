@@ -127,66 +127,115 @@ def list_certs(lib_path, slot_id, pin=None):
     return certs
 
 
-def _fit(text, font, max_w, max_size, min_size=4):
+def _wrap(text, font, size, max_w):
+    """Greedy word wrap; very long words are split by characters."""
     from reportlab.pdfbase.pdfmetrics import stringWidth
+    out = []
+    for para in text.split("\n"):
+        line = ""
+        for word in para.split(" "):
+            cand = (line + " " + word).strip()
+            if stringWidth(cand, font, size) <= max_w or not line:
+                line = cand
+            else:
+                out.append(line)
+                line = word
+            while stringWidth(line, font, size) > max_w and len(line) > 1:
+                cut = len(line)
+                while cut > 1 and stringWidth(line[:cut], font, size) > max_w:
+                    cut -= 1
+                out.append(line[:cut])
+                line = line[cut:]
+        out.append(line)
+    return out
+
+
+def _fit_block(text, font, max_w, max_h, max_size, leading=1.15, min_size=2.5):
+    """Largest font size at which text, wrapped to max_w, fits in max_h."""
     size = max_size
-    while size > min_size and stringWidth(text, font, size) > max_w:
+    while size > min_size:
+        lines = _wrap(text, font, size, max_w)
+        if len(lines) * size * leading <= max_h:
+            return size, lines
         size -= 0.25
-    return size
+    return min_size, _wrap(text, font, min_size, max_w)
 
 
-def _wrap_name(name, font, max_w, size):
-    """Split a long name over at most two lines."""
-    from reportlab.pdfbase.pdfmetrics import stringWidth
-    words = name.split()
-    if len(words) < 2 or _fit(name, font, max_w, size) >= size * 0.6:
-        return [name]
-    best = min(range(1, len(words)), key=lambda i: max(
-        stringWidth(" ".join(words[:i]), font, size), stringWidth(" ".join(words[i:]), font, size)))
-    return [" ".join(words[:best]), " ".join(words[best:])]
+def adobe_date(dt=None):
+    """Date the way Acrobat prints it: 2026.12.19 20:11:17 +05'30'."""
+    dt = (dt or datetime.now()).astimezone()
+    off = dt.utcoffset()
+    mins = int(off.total_seconds() // 60) if off else 0
+    sign = "+" if mins >= 0 else "-"
+    mins = abs(mins)
+    return dt.strftime("%Y.%m.%d %H:%M:%S ") + f"{sign}{mins // 60:02d}'{mins % 60:02d}'"
 
 
-def appearance_pdf(width, height, name, lines):
-    """Adobe-style appearance: the signer's name large on the left, the details
-    small on the right (stacked when the box is narrow). Returns PDF bytes."""
+def appearance_pdf(width, height, name, details):
+    """Signature appearance laid out like Adobe Acrobat's default: the signer's
+    name on the left, and "Digitally signed by ... Date: ..." in small type on
+    the right (stacked when the box is tall and narrow). Returns PDF bytes."""
     from reportlab.pdfgen import canvas
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(width, height))
-    pad = max(2.0, min(width, height) * 0.06)
-    two_col = width >= 1.8 * height
-    if two_col:
-        name_box = (pad, pad, width / 2 - pad * 3, height - 2 * pad)
-        text_box = (width / 2, pad, width / 2 - pad, height - 2 * pad)
+    pad = max(0.8, min(width, height) * 0.04)
+    if width >= 1.5 * height:
+        name_box = (pad, pad, width * 0.5 - pad * 1.5, height - 2 * pad)
+        text_box = (width * 0.5, pad, width * 0.5 - pad, height - 2 * pad)
     else:
-        name_box = (pad, height * 0.55, width - 2 * pad, height * 0.45 - pad)
-        text_box = (pad, pad, width - 2 * pad, height * 0.55 - pad)
-
-    # name
-    x, y, w, h = name_box
-    size = min(h * 0.5, 28)
-    name_lines = _wrap_name(name, "Helvetica-Bold", w, size)
-    size = min(_fit(l, "Helvetica-Bold", w, size) for l in name_lines)
-    size = min(size, h / (len(name_lines) * 1.15))
-    total = size * 1.15 * len(name_lines)
-    ty = y + (h + total) / 2 - size
-    c.setFont("Helvetica-Bold", size)
-    for l in name_lines:
-        c.drawString(x, ty, l)
-        ty -= size * 1.15
-
-    # details
-    x, y, w, h = text_box
-    size = min(h / (len(lines) * 1.25), 9)
-    size = min([size] + [_fit(l, "Helvetica", w, size) for l in lines])
-    total = size * 1.25 * len(lines)
-    ty = y + (h + total) / 2 - size
-    c.setFont("Helvetica", size)
-    for l in lines:
-        c.drawString(x, ty, l)
-        ty -= size * 1.25
+        name_box = (pad, height * 0.5, width - 2 * pad, height * 0.5 - pad)
+        text_box = (pad, pad, width - 2 * pad, height * 0.5 - pad)
+    for (x, y, w, h), text, font, max_size in (
+            (name_box, name, "Helvetica", 30),
+            (text_box, details, "Helvetica", 11)):
+        size, lines = _fit_block(text, font, w, h, max_size)
+        lead = size * 1.15
+        ty = y + (h + lead * len(lines)) / 2 - size
+        c.setFont(font, size)
+        for line in lines:
+            c.drawString(x, ty, line)
+            ty -= lead
     c.showPage()
     c.save()
     return buf.getvalue()
+
+
+def _page_index_of(reader, widget_ref):
+    n = int(reader.root["/Pages"]["/Count"])
+    for i in range(n):
+        page_ref = reader.find_page_for_modification(i)[0]
+        annots = page_ref.get_object().get("/Annots")
+        if annots is None:
+            continue
+        for a in annots.get_object() if hasattr(annots, "get_object") else annots:
+            if getattr(a, "idnum", None) == widget_ref.idnum:
+                return i
+    return None
+
+
+def list_sig_fields(pdf_bytes):
+    """Signature fields already in the PDF (like the boxes on MCA/GST forms),
+    so they can be clicked to sign, as in Adobe."""
+    r = PdfFileReader(io.BytesIO(pdf_bytes), strict=False)
+    if r.encrypted:
+        return []
+    out = []
+    for name, value, ref in fields.enumerate_sig_fields(r, filled_status=None):
+        fo = ref.get_object()
+        widget_ref = ref
+        if "/Rect" not in fo and fo.get("/Kids"):
+            widget_ref = fo["/Kids"][0]
+        w = widget_ref.get_object()
+        rect = [float(v) for v in w.get("/Rect", [0, 0, 0, 0])]
+        if abs(rect[2] - rect[0]) < 1 or abs(rect[3] - rect[1]) < 1:
+            continue  # invisible field
+        page = _page_index_of(r, widget_ref)
+        if page is None:
+            continue
+        out.append({"name": name, "page": page, "filled": value is not None,
+                    "rect": [min(rect[0], rect[2]), min(rect[1], rect[3]),
+                             max(rect[0], rect[2]), max(rect[1], rect[3])]})
+    return out
 
 
 def page_sizes(pdf_bytes):
@@ -233,26 +282,40 @@ def sign_pdf_os(pdf_bytes, *, thumbprint, **kw):
 
 def _sign_with(signer, pdf_bytes, *, page=0, box=None, reason=None, location=None,
                tsa_url=None, field_name=None, show_text=True):
-    reader_check = PdfFileReader(io.BytesIO(pdf_bytes))
+    """field_name: an existing empty signature field to fill (box/page then come
+    from the field); otherwise a new field is made at box on page."""
+    reader_check = PdfFileReader(io.BytesIO(pdf_bytes), strict=False)
     if reader_check.encrypted:
         raise TokenError("This PDF is password-protected. Remove the password first.")
     n_pages = int(reader_check.root["/Pages"]["/Count"])
+
+    use_existing = False
+    if field_name:
+        match = [f for f in list_sig_fields(pdf_bytes) if f["name"] == field_name]
+        if not match:
+            raise TokenError(f"The signature field '{field_name}' was not found in this PDF.")
+        if match[0]["filled"]:
+            raise TokenError("That signature field is already signed.")
+        box, page, use_existing = match[0]["rect"], match[0]["page"], True
     if not 0 <= page < n_pages:
         raise TokenError(f"Page {page + 1} does not exist (the PDF has {n_pages}).")
 
-    existing = len(list(fields.enumerate_sig_fields(reader_check)))
-    field_name = field_name or f"Signature{existing + 1}"
+    existing_names = {name for name, _, _ in fields.enumerate_sig_fields(reader_check, filled_status=None)}
+    if not field_name:
+        k = len(existing_names) + 1
+        while f"Signature{k}" in existing_names:
+            k += 1
+        field_name = f"Signature{k}"
     meta = signers.PdfSignatureMetadata(
         field_name=field_name, reason=reason or None, location=location or None,
         subfilter=fields.SigSeedSubFilter.PADES, md_algorithm="sha256")
 
-    now = datetime.now().astimezone().strftime("%d-%m-%Y %H:%M:%S %Z").strip()
     signer_name = _name(signer.signing_cert.subject)
-    lines = [f"Digitally signed by {signer_name}", f"Date: {now}"]
+    details = f"Digitally signed by {signer_name}\nDate: {adobe_date()}"
     if reason:
-        lines.append("Reason: " + reason)
+        details += "\nReason: " + reason
     if location:
-        lines.append("Location: " + location)
+        details += "\nLocation: " + location
     style = None
     tmp = None
     if box and show_text:
@@ -261,14 +324,14 @@ def _sign_with(signer, pdf_bytes, *, page=0, box=None, reason=None, location=Non
         bw, bh = abs(box[2] - box[0]), abs(box[3] - box[1])
         fd, tmp = tempfile.mkstemp(suffix=".pdf")
         with os.fdopen(fd, "wb") as fh:
-            fh.write(appearance_pdf(bw, bh, signer_name, lines))
+            fh.write(appearance_pdf(bw, bh, signer_name, details))
         style = StaticStampStyle.from_pdf_file(tmp, border_width=0)
     elif box:
         style = TextStampStyle(stamp_text="", border_width=0)
 
     stamper = timestamps.HTTPTimeStamper(tsa_url) if tsa_url else None
-    spec = fields.SigFieldSpec(sig_field_name=field_name, on_page=page,
-                               box=tuple(box) if box else None)
+    spec = None if use_existing else fields.SigFieldSpec(
+        sig_field_name=field_name, on_page=page, box=tuple(box) if box else None)
     pdf_signer = signers.PdfSigner(meta, signer=signer, stamp_style=style,
                                    timestamper=stamper, new_field_spec=spec)
     w = IncrementalPdfFileWriter(io.BytesIO(pdf_bytes), strict=False)
