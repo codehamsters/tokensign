@@ -39,7 +39,7 @@ def _lib(path):
             elif "architecture" in str(e) or "mach-o" in str(e).lower():
                 if getattr(sys, "frozen", False):
                     msg += (" This token driver is built for Intel Macs. Download the 'Mac (Intel)' "
-                            "version of TokenSign: it also runs on Apple Silicon Macs through Rosetta.")
+                            "version of DSCSign: it also runs on Apple Silicon Macs through Rosetta.")
                 else:
                     msg += (" The driver was built for a different chip than this Python. "
                             "On Apple Silicon, re-run the installer with --intel to use it under Rosetta.")

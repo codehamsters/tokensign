@@ -1,4 +1,4 @@
-# TokenSign
+# DSCSign
 
 **Sign PDFs with your USB DSC token, for free.** A simple alternative to paying
 for Adobe Acrobat just to sign documents with your Class 3 digital signature.
@@ -14,32 +14,32 @@ Works on **macOS** (Apple Silicon and Intel), **Windows** and Linux.
 - **Valid in Adobe Reader.** Signatures are standard PAdES (ETSI EN 319 142),
   the same format Acrobat produces.
 - **Private.** The key never leaves your token, the PIN is never stored, and
-  nothing is uploaded: TokenSign runs entirely on your computer.
+  nothing is uploaded: DSCSign runs entirely on your computer.
 
 ## How it works with your token
 
-Your token's private key cannot be copied out. To sign, TokenSign computes a
+Your token's private key cannot be copied out. To sign, DSCSign computes a
 fingerprint (SHA-256 hash) of the PDF, the token signs that fingerprint after
 you enter your PIN, and the signature is embedded in the PDF with your
 certificate.
 
-TokenSign reaches the token the same two ways Adobe Acrobat does:
+DSCSign reaches the token the same two ways Adobe Acrobat does:
 
 1. **The token's PKCS#11 driver.** Every token vendor ships one with its driver
    software (for example `eps2003csp11v2.dll` for HyperPKI, `SignatureP11.dll`
-   for ProxKey, `CryptoIDA_pkcs11.dll` for mToken). TokenSign knows the driver
+   for ProxKey, `CryptoIDA_pkcs11.dll` for mToken). DSCSign knows the driver
    files of 16 token families, also scans the usual folders for any other
    PKCS#11 driver, loads each one and asks which tokens are plugged in. Whichever
    driver answers is used, and the brand is shown from what the token reports.
 2. **The operating system's certificate store.** On Windows, installed token
    drivers register your certificate in the Personal certificate store; on macOS,
-   tokens with a CryptoTokenKit driver appear in the keychain. TokenSign lists
+   tokens with a CryptoTokenKit driver appear in the keychain. DSCSign lists
    those too, so a token works even if its PKCS#11 driver is unknown. In this
    mode the token's own PIN window appears, just as with Adobe.
 
 **Do I need emSigner, mSigner or similar utilities?** No. Those are browser
 bridges that let government portals (GST, MCA, Income Tax) talk to your token.
-Adobe doesn't use them, and neither does TokenSign: both talk to the token driver
+Adobe doesn't use them, and neither does DSCSign: both talk to the token driver
 directly. You only need the token's own driver installed, which you already have
 if Adobe or the GST portal can see your token.
 
@@ -47,13 +47,13 @@ if Adobe or the GST portal can see your token.
 
 1. Keep your token's driver software installed (from the token vendor or your
    DSC provider).
-2. Download TokenSign for your computer from the
+2. Download DSCSign for your computer from the
    [releases page](https://github.com/codehamsters/tokensign/releases/latest):
-   - **Mac with Apple Silicon (M1–M4):** `TokenSign-mac-apple-silicon.dmg`
-   - **Mac with Intel, or any Mac whose token driver is Intel-only:** `TokenSign-mac-intel.dmg`
-   - **Windows:** `TokenSign-Setup-Windows-x64.exe` (or the portable zip)
-   - **Linux:** `TokenSign-linux-x64.tar.gz`
-3. **macOS:** open the DMG and drag TokenSign to Applications. The app isn't
+   - **Mac with Apple Silicon (M1–M4):** `DSCSign-mac-apple-silicon.dmg`
+   - **Mac with Intel, or any Mac whose token driver is Intel-only:** `DSCSign-mac-intel.dmg`
+   - **Windows:** `DSCSign-Setup-Windows-x64.exe` (or the portable zip)
+   - **Linux:** `DSCSign-linux-x64.tar.gz`
+3. **macOS:** open the DMG and drag DSCSign to Applications. The app isn't
    notarized by Apple yet, so the first time, right-click it and choose
    **Open**. On macOS 15 or later, go to System Settings > Privacy & Security
    and click **Open Anyway**.
@@ -67,7 +67,7 @@ if Adobe or the GST portal can see your token.
 - Click **Token not listed?** and paste the path of your token's PKCS#11 library.
   Adobe shows it under Preferences > Signatures > Identities & Trusted
   Certificates > PKCS#11 Modules. To set it permanently, set the environment
-  variable `TOKENSIGN_PKCS11_LIB`.
+  variable `DSCSIGN_PKCS11_LIB`.
 
 ## Known token drivers
 
@@ -90,20 +90,20 @@ with the driver file name.
 ## Command line
 
 ```
-tokensign                               # open the app
-tokensign libs                          # drivers found and tokens plugged in
-tokensign list                          # tokens and certificates
-tokensign sign contract.pdf             # bottom-right of the last page; asks for the PIN
-tokensign sign contract.pdf --page 1 --box 350,60,560,130 --reason "Approved" --location Delhi
-tokensign sign contract.pdf --invisible --tsa http://timestamp.digicert.com
-tokensign verify contract-signed.pdf
+dscsign                               # open the app
+dscsign libs                          # drivers found and tokens plugged in
+dscsign list                          # tokens and certificates
+dscsign sign contract.pdf             # bottom-right of the last page; asks for the PIN
+dscsign sign contract.pdf --page 1 --box 350,60,560,130 --reason "Approved" --location Delhi
+dscsign sign contract.pdf --invisible --tsa http://timestamp.digicert.com
+dscsign verify contract-signed.pdf
 ```
 
 ## Run from source
 
 ```
 pip install .
-tokensign
+dscsign
 ```
 Or use `./install.sh` (macOS/Linux) or `install.bat` (Windows), which set up a
 private Python environment and a launcher.

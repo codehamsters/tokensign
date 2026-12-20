@@ -284,7 +284,7 @@ def run(port=0, open_browser=True, lib=None, open_file=None, stay=False):
         with open(open_file, "rb") as fh:
             DOCS[did] = {"name": os.path.basename(open_file), "data": fh.read()}
         url += f"?doc={did}"
-    print(f"TokenSign is running at {url}  (it stops when you close its window)")
+    print(f"DSCSign is running at {url}  (it stops when you close its window)")
     if open_browser:
         threading.Timer(0.6, lambda: _open_window(url)).start()
     if not stay:

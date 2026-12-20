@@ -1,4 +1,4 @@
-"""Command line: tokensign list | sign | verify | web"""
+"""Command line: dscsign list | sign | verify | web"""
 import argparse
 import getpass
 import sys
@@ -17,7 +17,7 @@ def _pick_lib(arg):
         except core.TokenError:
             continue
     sys.exit("No token found. Plug it in, or pass --lib with your driver's PKCS#11 library "
-             "(run 'tokensign libs' to see candidates).")
+             "(run 'dscsign libs' to see candidates).")
 
 
 def _pick_slot(lib, arg):
@@ -39,7 +39,7 @@ def main(argv=None):
         sys.stdout = open(os.devnull, "w")
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w")
-    ap = argparse.ArgumentParser(prog="tokensign", description="Sign PDFs with your USB token.")
+    ap = argparse.ArgumentParser(prog="dscsign", description="Sign PDFs with your USB token.")
     ap.add_argument("--lib", help="path to the token's PKCS#11 library")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("libs", help="show PKCS#11 libraries found on this computer")
@@ -48,7 +48,7 @@ def main(argv=None):
     s.add_argument("pdf")
     s.add_argument("-o", "--output", help="output file (default: <name>-signed.pdf)")
     s.add_argument("--token", help="token label or slot number (default: first)")
-    s.add_argument("--cert", help="certificate id from 'tokensign list' (default: first signing cert)")
+    s.add_argument("--cert", help="certificate id from 'dscsign list' (default: first signing cert)")
     s.add_argument("--page", type=int, default=-1, help="page number, 1-based; -1 = last page (default)")
     s.add_argument("--box", help="x1,y1,x2,y2 in points from bottom-left (default: bottom-right corner)")
     s.add_argument("--invisible", action="store_true", help="no visible signature box")

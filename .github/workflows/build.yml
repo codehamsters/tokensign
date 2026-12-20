@@ -70,22 +70,22 @@ jobs:
           if [ "${{ matrix.name }}" = "mac-intel" ]; then echo "cryptography==48.0.1" > constraints.txt; else : > constraints.txt; fi
           pip install --prefer-binary -c constraints.txt . pyinstaller
       - name: Build app
-        run: pyinstaller --noconfirm --distpath dist --workpath build packaging/tokensign.spec
+        run: pyinstaller --noconfirm --distpath dist --workpath build packaging/dscsign.spec
       - name: Smoke test
         if: runner.os != 'macOS'
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then dist/TokenSign/TokenSign.exe libs; else dist/TokenSign/TokenSign libs; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then dist/DSCSign/DSCSign.exe libs; else dist/DSCSign/DSCSign libs; fi
       - name: Smoke test (macOS)
         if: runner.os == 'macOS'
-        run: dist/TokenSign.app/Contents/MacOS/TokenSign libs
+        run: dist/DSCSign.app/Contents/MacOS/DSCSign libs
 
       - name: Package macOS DMG
         if: runner.os == 'macOS'
         run: |
-          codesign --force --deep -s - dist/TokenSign.app
-          mkdir -p dmg && cp -R dist/TokenSign.app dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname TokenSign -srcfolder dmg -ov -format UDZO "dist/TokenSign-${{ matrix.name }}.dmg"
+          codesign --force --deep -s - dist/DSCSign.app
+          mkdir -p dmg && cp -R dist/DSCSign.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname DSCSign -srcfolder dmg -ov -format UDZO "dist/DSCSign-${{ matrix.name }}.dmg"
       - name: Package Windows installer and zip
         if: runner.os == 'Windows'
         shell: pwsh
@@ -93,14 +93,14 @@ jobs:
           $v = python -c "import tokensign; print(tokensign.__version__)"
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging\windows-installer.iss
-          Compress-Archive -Path dist\TokenSign -DestinationPath dist\TokenSign-windows-x64-portable.zip
+          Compress-Archive -Path dist\DSCSign -DestinationPath dist\DSCSign-windows-x64-portable.zip
       - name: Package Linux tarball
         if: runner.os == 'Linux'
-        run: tar -C dist -czf dist/TokenSign-linux-x64.tar.gz TokenSign
+        run: tar -C dist -czf dist/DSCSign-linux-x64.tar.gz DSCSign
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TokenSign-${{ matrix.name }}
+          name: DSCSign-${{ matrix.name }}
           path: |
             dist/*.dmg
             dist/*.exe
@@ -132,15 +132,15 @@ jobs:
         with:
           tag_name: ${{ steps.v.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: TokenSign ${{ steps.v.outputs.tag }}
+          name: DSCSign ${{ steps.v.outputs.tag }}
           files: artifacts/*
           generate_release_notes: true
           body: |
             Download the file for your computer:
-            - **Mac (Apple Silicon M1–M4):** TokenSign-mac-apple-silicon.dmg
-            - **Mac (Intel), or Apple Silicon with an Intel-only token driver:** TokenSign-mac-intel.dmg
-            - **Windows 10/11:** TokenSign-Setup-Windows-x64.exe (or the portable zip)
-            - **Linux:** TokenSign-linux-x64.tar.gz
+            - **Mac (Apple Silicon M1–M4):** DSCSign-mac-apple-silicon.dmg
+            - **Mac (Intel), or Apple Silicon with an Intel-only token driver:** DSCSign-mac-intel.dmg
+            - **Windows 10/11:** DSCSign-Setup-Windows-x64.exe (or the portable zip)
+            - **Linux:** DSCSign-linux-x64.tar.gz
 
             Keep your token's driver installed. First launch on Mac: right-click > Open. Windows SmartScreen: More info > Run anyway.
             Website: https://dscsign.vercel.app

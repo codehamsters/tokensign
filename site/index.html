@@ -3,12 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TokenSign · Sign PDFs with your USB DSC token, free</title>
+<title>DSCSign · Sign PDFs with your USB DSC token, free</title>
 <meta name="description" content="Free, open-source app to sign PDFs with your Indian DSC USB token (HyperPKI, ePass2003, ProxKey, mToken, SafeNet and more) on Mac and Windows. Same steps as Adobe, valid in Adobe Reader.">
 <link rel="icon" href="/favicon.png">
-<meta property="og:title" content="TokenSign: sign PDFs with your USB DSC token, free">
+<meta property="og:title" content="DSCSign: sign PDFs with your USB DSC token, free">
 <meta property="og:description" content="Same steps as Adobe. Any token. Mac and Windows. Free and open source.">
-<meta property="og:image" content="/app-sign.webp">
+<link rel="canonical" href="https://dscsign.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DSCSign">
+<meta property="og:url" content="https://dscsign.vercel.app/">
+<meta property="og:image" content="https://dscsign.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DSCSign: sign PDFs with your DSC token, free">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DSCSign: sign PDFs with your USB DSC token, free">
+<meta name="twitter:description" content="Same steps as Adobe. Any token. Mac and Windows. Free and open source.">
+<meta name="twitter:image" content="https://dscsign.vercel.app/og.png">
+<link rel="apple-touch-icon" href="/icon.png">
 <style>
   :root { --bg:#fbfaf7; --text:#1d1d1b; --muted:#6b6a66; --line:#dcd9d1; --accent:#1f6f4a; --radius:12px; }
   @media (prefers-color-scheme: dark) {
@@ -93,7 +105,7 @@
 <body>
 <div class="wrap">
   <nav>
-    <a class="brand" href="/"><img src="/icon.png" alt="">TokenSign</a>
+    <a class="brand" href="/"><img src="/icon.png" alt="">DSCSign</a>
     <span class="grow"></span>
     <a class="l" href="#how">How it works</a>
     <a class="l" href="#tokens">Tokens</a>
@@ -104,7 +116,7 @@
   <header class="hero">
     <div>
       <h1>Sign PDFs with your <em>DSC token</em>.<br>No Adobe subscription.</h1>
-      <p class="lead">TokenSign is a free, open-source app for signing PDFs with your USB digital signature token.
+      <p class="lead">DSCSign is a free, open-source app for signing PDFs with your USB digital signature token.
         It follows the same steps as Adobe and works with any token, on Mac and Windows.</p>
       <div class="cta">
         <a class="btn primary" id="heroDl" href="#download">Download</a>
@@ -112,7 +124,7 @@
       </div>
       <div class="meta" id="ver">Free · Open source (MIT) · Works offline</div>
     </div>
-    <div class="shot"><img src="/app-sign.webp" alt="TokenSign showing the 'Sign as' dialog with a signature preview" width="1280" height="860"></div>
+    <div class="shot"><img src="/app-sign.webp" alt="DSCSign showing the 'Sign as' dialog with a signature preview" width="1280" height="860"></div>
   </header>
 </div>
 
@@ -130,15 +142,15 @@
 <section id="how">
   <div class="wrap">
     <h2>Same five steps as Adobe</h2>
-    <p class="sub">If you have signed with Acrobat before, you already know how to use TokenSign.</p>
+    <p class="sub">If you have signed with Acrobat before, you already know how to use DSCSign.</p>
     <ol class="steps">
-      <li>Open the PDF, or right-click it and choose Open With > TokenSign.</li>
+      <li>Open the PDF, or right-click it and choose Open With > DSCSign.</li>
       <li>Click <b>Digitally sign</b> and drag a box where the signature goes.</li>
       <li>Pick your Digital ID from the token.</li>
       <li>Check the preview and add a reason or location if you want.</li>
       <li>Choose where to save and enter your token PIN. Done.</li>
     </ol>
-    <div class="shot" style="margin-top:34px"><img src="/app-signed.webp" alt="A signed PDF in TokenSign with a confirmation line" width="1280" height="860" loading="lazy"></div>
+    <div class="shot" style="margin-top:34px"><img src="/app-signed.webp" alt="A signed PDF in DSCSign with a confirmation line" width="1280" height="860" loading="lazy"></div>
   </div>
 </section>
 
@@ -151,30 +163,30 @@
         <span class="tag"></span>
         <h3>Mac · Apple Silicon</h3>
         <p>M1, M2, M3, M4 and newer. macOS 12 or later.</p>
-        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-mac-apple-silicon.dmg">Download .dmg</a>
+        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/DSCSign-mac-apple-silicon.dmg">Download .dmg</a>
       </div>
       <div class="card" data-os="mac-intel">
         <span class="tag"></span>
         <h3>Mac · Intel</h3>
         <p>Intel Macs, <b>and</b> Apple Silicon Macs whose token driver is Intel-only (runs through Rosetta).</p>
-        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-mac-intel.dmg">Download .dmg</a>
+        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/DSCSign-mac-intel.dmg">Download .dmg</a>
       </div>
       <div class="card" data-os="win">
         <span class="tag"></span>
         <h3>Windows</h3>
         <p>Windows 10 and 11, 64-bit. Installs without admin rights.</p>
-        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-Setup-Windows-x64.exe">Download installer</a>
-        <a class="alt" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-windows-x64-portable.zip">Portable .zip</a>
+        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/DSCSign-Setup-Windows-x64.exe">Download installer</a>
+        <a class="alt" href="https://github.com/codehamsters/tokensign/releases/latest/download/DSCSign-windows-x64-portable.zip">Portable .zip</a>
       </div>
       <div class="card" data-os="linux">
         <span class="tag"></span>
         <h3>Linux</h3>
         <p>64-bit. Needs <code>pcscd</code> and your token's driver.</p>
-        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/TokenSign-linux-x64.tar.gz">Download .tar.gz</a>
+        <a class="btn" href="https://github.com/codehamsters/tokensign/releases/latest/download/DSCSign-linux-x64.tar.gz">Download .tar.gz</a>
       </div>
     </div>
     <p class="sub" style="margin-top:22px;font-size:15px">
-      First launch on Mac: right-click TokenSign in Applications and choose <b>Open</b>. On macOS 15 or later, go to System Settings > Privacy &amp; Security and click <b>Open Anyway</b>.
+      First launch on Mac: right-click DSCSign in Applications and choose <b>Open</b>. On macOS 15 or later, go to System Settings > Privacy &amp; Security and click <b>Open Anyway</b>.
       On Windows, if SmartScreen appears, click <b>More info > Run anyway</b>. This only happens because the app isn't commercially code-signed yet.
       <a href="https://github.com/codehamsters/tokensign/releases">All releases</a>.
     </p>
@@ -184,7 +196,7 @@
 <section id="tokens">
   <div class="wrap">
     <h2>Supported tokens</h2>
-    <p class="sub">TokenSign finds your token's driver on its own and asks it which tokens are plugged in. It also reads certificates from the Windows certificate store and the macOS keychain, the same places Adobe looks. So a token works even if it isn't in this table.</p>
+    <p class="sub">DSCSign finds your token's driver on its own and asks it which tokens are plugged in. It also reads certificates from the Windows certificate store and the macOS keychain, the same places Adobe looks. So a token works even if it isn't in this table.</p>
     <table>
       <thead><tr><th>Token</th><th>Maker</th><th>Windows driver</th><th>macOS driver</th></tr></thead>
       <tbody>
@@ -208,11 +220,11 @@
   <div class="wrap">
     <h2>Questions</h2>
     <details><summary>Will the signature be valid in Adobe Reader?</summary>
-      <p>Yes. TokenSign creates standard PAdES signatures, the same kind Acrobat creates. Adobe trusts certificates from Indian licensed CAs (issued under India's CCA) through its Approved Trust List, so a normal Class 3 DSC signature shows as valid.</p></details>
+      <p>Yes. DSCSign creates standard PAdES signatures, the same kind Acrobat creates. Adobe trusts certificates from Indian licensed CAs (issued under India's CCA) through its Approved Trust List, so a normal Class 3 DSC signature shows as valid.</p></details>
     <details><summary>Do I need emSigner, mSigner or another signer utility?</summary>
-      <p>No. Those utilities connect government websites (GST, MCA, Income Tax) to your token through the browser. Adobe doesn't use them for PDF signing, and neither does TokenSign: both talk to your token's driver directly. Keep them installed if you use those portals. They don't conflict with TokenSign.</p></details>
+      <p>No. Those utilities connect government websites (GST, MCA, Income Tax) to your token through the browser. Adobe doesn't use them for PDF signing, and neither does DSCSign: both talk to your token's driver directly. Keep them installed if you use those portals. They don't conflict with DSCSign.</p></details>
     <details><summary>Is my PIN or document sent anywhere?</summary>
-      <p>No. TokenSign runs only on your computer. The token signs a fingerprint of the document inside the device, the private key can't be copied out, and the PIN is used once and never saved.</p></details>
+      <p>No. DSCSign runs only on your computer. The token signs a fingerprint of the document inside the device, the private key can't be copied out, and the PIN is used once and never saved.</p></details>
     <details><summary>My token isn't listed.</summary>
       <ol>
         <li>Check that the token is plugged in and its driver is installed, then click Refresh.</li>
@@ -220,7 +232,7 @@
         <li>Click <b>Token not listed?</b> and paste your driver's path. Adobe shows it under Preferences > Signatures > PKCS#11 Modules.</li>
       </ol></details>
     <details><summary>What if I enter the wrong PIN?</summary>
-      <p>TokenSign tells you right away and never retries on its own. Most tokens lock after 3 to 10 wrong attempts, so check the PIN before you try again.</p></details>
+      <p>DSCSign tells you right away and never retries on its own. Most tokens lock after 3 to 10 wrong attempts, so check the PIN before you try again.</p></details>
     <details><summary>Can I add more than one signature?</summary>
       <p>Yes. After signing, click Digitally sign again. Each signature is added on top, and the earlier ones stay valid.</p></details>
   </div>
@@ -228,7 +240,7 @@
 
 <div class="wrap">
   <footer>
-    <span>TokenSign · Free and open source under the MIT license</span>
+    <span>DSCSign · Free and open source under the MIT license</span>
     <span class="grow"></span>
     <a href="https://github.com/codehamsters/tokensign">Source code</a>
     <a href="https://github.com/codehamsters/tokensign/releases">Releases</a>

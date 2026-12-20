@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TokenSign</title>
+<title>DSCSign</title>
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -93,7 +93,7 @@
 <body>
 
 <div class="bar">
-  <span class="title">TokenSign</span>
+  <span class="title">DSCSign</span>
   <button class="btn quiet" id="openBtn">Open…</button>
   <span class="doc" id="docName"></span>
   <span class="grow"></span>
@@ -210,7 +210,7 @@ function showDoc(doc) {
   S.doc = doc; S.saveHandle = null; stopPlacing();
   $("docName").textContent = doc.name; $("empty").hidden = true; $("pages").hidden = false;
   $("signBtn").disabled = false;
-  document.title = doc.name + " · TokenSign";
+  document.title = doc.name + " · DSCSign";
   const sigs = doc.signatures || [];
   banner(sigs.length ? sigSummary(sigs) : "", sigs.length ? (sigs.every(s => s.intact) ? "ok" : "err") : "info");
   renderPages();
