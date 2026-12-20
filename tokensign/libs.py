@@ -125,7 +125,7 @@ def brand_for_token(manufacturer="", model="", label="", lib_path=""):
 def candidate_libraries():
     """Existing PKCS#11 driver libraries on this computer, known vendor drivers first."""
     found = []
-    for var in ("TOKENSIGN_PKCS11_LIB", "TOKENSIGN_PKCS11_LIBS"):
+    for var in ("DSCSIGN_PKCS11_LIB", "DSCSIGN_PKCS11_LIBS", "TOKENSIGN_PKCS11_LIB", "TOKENSIGN_PKCS11_LIBS"):
         val = os.environ.get(var)
         if val:
             found += [p for p in val.split(os.pathsep) if p]

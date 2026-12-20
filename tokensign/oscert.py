@@ -250,7 +250,7 @@ elif sys.platform == "darwin":
         """Yield (identity_ref, der). Caller must CFRelease the returned array."""
         k = [_const(_sec, "kSecClass"), _const(_sec, "kSecMatchLimit"), _const(_sec, "kSecReturnRef")]
         v = [_const(_sec, "kSecClassIdentity"), _const(_sec, "kSecMatchLimitAll"), _const(_cf, "kCFBooleanTrue")]
-        if not os.environ.get("TOKENSIGN_KEYCHAIN_ALL"):
+        if not (os.environ.get("DSCSIGN_KEYCHAIN_ALL") or os.environ.get("TOKENSIGN_KEYCHAIN_ALL")):
             # Only identities that live on a hardware token, not ordinary keychain items.
             k.append(_const(_sec, "kSecAttrAccessGroup"))
             v.append(_const(_sec, "kSecAttrAccessGroupToken"))

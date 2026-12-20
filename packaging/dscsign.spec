@@ -1,5 +1,5 @@
-# PyInstaller spec: builds TokenSign.app on macOS and TokenSign\TokenSign.exe on Windows/Linux.
-# Run from the repository root: pyinstaller packaging/tokensign.spec
+# PyInstaller spec: builds DSCSign.app on macOS and DSCSign\DSCSign.exe on Windows/Linux.
+# Run from the repository root: pyinstaller packaging/dscsign.spec
 import os
 import sys
 from PyInstaller.utils.hooks import collect_all, collect_data_files
@@ -32,22 +32,22 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [],
     exclude_binaries=True,
-    name="TokenSign",
+    name="DSCSign",
     console=False,
     argv_emulation=sys.platform == "darwin",
     icon=icon_win if sys.platform.startswith("win") and os.path.exists(icon_win) else None,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="TokenSign")
+coll = COLLECT(exe, a.binaries, a.datas, name="DSCSign")
 
 if sys.platform == "darwin":
     app = BUNDLE(
         coll,
-        name="TokenSign.app",
+        name="DSCSign.app",
         icon=icon_mac if os.path.exists(icon_mac) else None,
-        bundle_identifier="in.codehamsters.tokensign",
+        bundle_identifier="in.codehamsters.dscsign",
         version=__version__,
         info_plist={
-            "CFBundleDisplayName": "TokenSign",
+            "CFBundleDisplayName": "DSCSign",
             "CFBundleShortVersionString": __version__,
             "LSUIElement": True,  # runs in the background; the window is the browser
             "NSHighResolutionCapable": True,

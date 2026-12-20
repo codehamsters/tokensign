@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tokensign"
+name = "dscsign"
 version = "0.2.0"
 description = "Sign PDFs with your USB DSC token (any brand) for free"
 license = "MIT"
@@ -18,7 +18,8 @@ dependencies = [
 ]
 
 [project.scripts]
-tokensign = "tokensign.cli:main"
+dscsign = "tokensign.cli:main"
+tokensign = "tokensign.cli:main"  # old name, kept so existing scripts still work
 
 [tool.setuptools]
 packages = ["tokensign"]
