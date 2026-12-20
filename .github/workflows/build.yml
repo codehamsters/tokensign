@@ -62,7 +62,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install . pyinstaller
+      - name: Install
+        shell: bash
+        run: |
+          # cryptography stopped shipping Intel-Mac wheels after 48.x; a source build links a
+          # different OpenSSL than the one bundled with Python and crashes in the packaged app.
+          if [ "${{ matrix.name }}" = "mac-intel" ]; then echo "cryptography==48.0.1" > constraints.txt; else : > constraints.txt; fi
+          pip install --prefer-binary -c constraints.txt . pyinstaller
       - name: Build app
         run: pyinstaller --noconfirm --distpath dist --workpath build packaging/tokensign.spec
       - name: Smoke test
