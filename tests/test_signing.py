@@ -55,3 +55,33 @@ def test_bad_page():
     cid = core.list_certs(LIB, slot)[0]["id"]
     with pytest.raises(core.TokenError, match="does not exist"):
         core.sign_pdf(_pdf(), lib_path=LIB, slot_id=slot, pin="1234", cert_id_hex=cid, page=9)
+
+
+def _pdf_with_empty_field():
+    import io
+    from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
+    from pyhanko.sign import fields
+    w = IncrementalPdfFileWriter(io.BytesIO(_pdf()))
+    fields.append_signature_field(w, fields.SigFieldSpec("sigfield_form", on_page=1, box=(430, 259, 480, 279)))
+    out = io.BytesIO()
+    w.write(out)
+    return out.getvalue()
+
+
+def test_lists_and_fills_existing_signature_field():
+    pdf = _pdf_with_empty_field()
+    found = core.list_sig_fields(pdf)
+    assert found == [{"name": "sigfield_form", "page": 1, "filled": False, "rect": [430.0, 259.0, 480.0, 279.0]}]
+    slot = _token()
+    cid = core.list_certs(LIB, slot)[0]["id"]
+    out = core.sign_pdf(pdf, lib_path=LIB, slot_id=slot, pin="1234", cert_id_hex=cid, field_name="sigfield_form")
+    res = core.verify_pdf(out, [(PKI / "ca.der").read_bytes()])
+    assert [r["field"] for r in res] == ["sigfield_form"] and res[0]["intact"]
+    assert core.list_sig_fields(out)[0]["filled"] is True
+    with pytest.raises(core.TokenError, match="already signed"):
+        core.sign_pdf(out, lib_path=LIB, slot_id=slot, pin="1234", cert_id_hex=cid, field_name="sigfield_form")
+
+
+def test_adobe_date_format():
+    import re
+    assert re.fullmatch(r"\d{4}\.\d\d\.\d\d \d\d:\d\d:\d\d [+-]\d\d'\d\d'", core.adobe_date())

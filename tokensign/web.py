@@ -133,7 +133,12 @@ def _doc_info(did):
         sigs = core.verify_pdf(d["data"])
     except Exception:  # noqa: BLE001
         sigs = []
-    return {"id": did, "name": d["name"], "pages": core.page_sizes(d["data"]), "signatures": sigs}
+    try:
+        sig_fields = core.list_sig_fields(d["data"])
+    except Exception:  # noqa: BLE001
+        sig_fields = []
+    return {"id": did, "name": d["name"], "pages": core.page_sizes(d["data"]), "signatures": sigs,
+            "fields": sig_fields}
 
 
 @app.get("/api/doc/<did>")
@@ -207,7 +212,8 @@ def api_sign():
     j = request.get_json()
     d = DOCS.get(j["id"]) or abort(404)
     kw = dict(page=int(j["page"]), box=j.get("box"), reason=j.get("reason"),
-              location=j.get("location"), tsa_url=j.get("tsa") or None)
+              location=j.get("location"), tsa_url=j.get("tsa") or None,
+              field_name=j.get("field") or None)
     with _lock:
         if j.get("backend") == "store":
             out = core.sign_pdf_os(d["data"], thumbprint=j["cert"], **kw)
@@ -221,7 +227,7 @@ def api_sign():
     signed_name = stem if stem.endswith("-signed") else stem + "-signed"
     d["name"] = signed_name + ".pdf"
     return jsonify(name=d["name"], pdf=base64.b64encode(out).decode(),
-                   signatures=core.verify_pdf(out))
+                   signatures=core.verify_pdf(out), fields=core.list_sig_fields(out))
 
 
 @app.post("/api/verify/<did>")

@@ -52,6 +52,19 @@
   .page { position: relative; background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 2px 10px rgba(0,0,0,.06); user-select: none; }
   .page img { display: block; width: 100%; height: 100%; pointer-events: none; }
   .placing .page { cursor: crosshair; }
+  .sigfield { position: absolute; border: 1.5px dashed var(--accent); border-radius: 3px; cursor: pointer;
+              background: none; padding: 0; display: flex; align-items: center; justify-content: center;
+              color: var(--accent); font: 600 11px/1.1 -apple-system, system-ui, sans-serif; text-align: center;
+              transition: box-shadow .15s ease-out, border-color .15s ease-out; }
+  .sigfield::after { content: "✎ Sign here"; position: absolute; left: 0; top: -18px; white-space: nowrap;
+                     color: var(--accent); font-size: 11px; }
+  .sigfield:hover, .sigfield:focus-visible { outline: none; border-style: solid;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent); }
+                     50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent); } }
+  .sigfield.hint { animation: pulse 1.2s ease-out 3; }
+  @media (prefers-reduced-motion: reduce) { .sigfield.hint { animation: none; } .sigfield { transition: none; } }
+  .banner .act { margin-left: 4px; }
   .rect { position: absolute; border: 2px dashed var(--accent); border-radius: 3px; pointer-events: none; }
 
   dialog { border: 1px solid var(--line); border-radius: 14px; padding: 0; color: var(--text);
@@ -78,7 +91,7 @@
   input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   .preview { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex;
              gap: 16px; align-items: center; min-height: 92px; }
-  .preview .big { font-size: 22px; font-weight: 600; line-height: 1.15; flex: 1; word-break: break-word; }
+  .preview .big { font-size: 22px; font-weight: 400; line-height: 1.15; flex: 1; word-break: break-word; }
   .preview .small { font-size: 12px; line-height: 1.4; flex: 1; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .err { color: var(--danger); font-size: 14px; min-height: 20px; margin-top: 8px; }
@@ -182,8 +195,12 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error((body && body.error) || `Something went wrong (${r.status}).`);
   return body;
 }
-function banner(text, kind = "info") {
+function banner(text, kind = "info", action) {
   const b = $("banner"); b.hidden = !text; b.className = "banner " + kind; b.textContent = text || "";
+  if (text && action) {
+    const a = document.createElement("button"); a.type = "button"; a.className = "link act";
+    a.textContent = action.label; a.addEventListener("click", action.run); b.append(a);
+  }
 }
 // Lets the app stop by itself once this window is closed.
 setInterval(() => api("/api/ping", { json: {} }).catch(() => {}), 5000);
@@ -212,8 +229,45 @@ function showDoc(doc) {
   $("signBtn").disabled = false;
   document.title = doc.name + " · DSCSign";
   const sigs = doc.signatures || [];
-  banner(sigs.length ? sigSummary(sigs) : "", sigs.length ? (sigs.every(s => s.intact) ? "ok" : "err") : "info");
   renderPages();
+  const empty = emptyFields();
+  if (sigs.length) banner(sigSummary(sigs), sigs.every(s => s.intact) ? "ok" : "err");
+  else if (empty.length) fieldBanner();
+  else banner("");
+}
+function emptyFields() { return (S.doc && S.doc.fields || []).filter(f => !f.filled); }
+function fieldBanner() {
+  const empty = emptyFields(); if (!empty.length) return;
+  const f = empty[0];
+  banner(`This document has ${empty.length === 1 ? "a signature field" : empty.length + " signature fields"} for you to sign` +
+         ` (page ${f.page + 1}). Click the field to sign it.`, "info",
+         { label: "Show me", run: () => showField(f) });
+}
+function showField(f) {
+  const el = document.querySelector(`.sigfield[data-name="${CSS.escape(f.name)}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  el.classList.remove("hint"); void el.offsetWidth; el.classList.add("hint"); el.focus({ preventScroll: true });
+}
+// PDF rect (unrotated points) -> fractions of the displayed page.
+function viewFrac(p, rect) {
+  const [x0, y0, x1, y1] = p.mediabox, rot = ((p.rotation % 360) + 360) % 360, W = x1 - x0, H = y1 - y0;
+  const VW = (rot === 90 || rot === 270) ? H : W, VH = (rot === 90 || rot === 270) ? W : H;
+  const toView = (px, py) => {
+    const dx = px - x0, dy = py - y0;
+    if (rot === 90)  return [dy, dx];
+    if (rot === 180) return [W - dx, dy];
+    if (rot === 270) return [H - dy, W - dx];
+    return [dx, H - dy];
+  };
+  const [ax, ay] = toView(rect[0], rect[1]), [bx, by] = toView(rect[2], rect[3]);
+  return { x: Math.min(ax, bx) / VW, y: Math.min(ay, by) / VH, w: Math.abs(bx - ax) / VW, h: Math.abs(by - ay) / VH };
+}
+function signField(f) {
+  if (S.placing) stopPlacing();
+  document.querySelectorAll(".rect").forEach(r => r.remove());
+  S.place = { page: f.page, field: f.name, frac: viewFrac(S.doc.pages[f.page], f.rect) };
+  openIdDialog();
 }
 function sigSummary(sigs) {
   const names = [...new Set(sigs.map(s => s.signer))].join(", ");
@@ -234,6 +288,16 @@ function renderPages(bust = 0) {
     img.src = `/api/page/${S.doc.id}/${i}?scale=${SCALE}&k=${encodeURIComponent(KEY)}&t=${bust}`;
     el.append(img); box.append(el);
     el.addEventListener("pointerdown", startRect);
+    for (const f of (S.doc.fields || [])) {
+      if (f.filled || f.page !== i) continue;
+      const fr = viewFrac(p, f.rect);
+      const b = document.createElement("button"); b.type = "button"; b.className = "sigfield"; b.dataset.name = f.name;
+      b.title = "Click to sign"; b.setAttribute("aria-label", `Sign in field ${f.name} on page ${i + 1}`);
+      Object.assign(b.style, { left: fr.x * 100 + "%", top: fr.y * 100 + "%", width: fr.w * 100 + "%", height: fr.h * 100 + "%" });
+      b.addEventListener("pointerdown", e => e.stopPropagation());
+      b.addEventListener("click", e => { e.stopPropagation(); signField(f); });
+      el.append(b);
+    }
   });
   updatePageInfo();
 }
@@ -254,7 +318,7 @@ function startPlacing() {
 function stopPlacing(keepBanner) {
   S.placing = false; $("area").classList.remove("placing"); $("signBtn").setAttribute("aria-pressed", "false");
   document.querySelectorAll(".rect").forEach(r => r.remove());
-  if (!keepBanner && $("banner").classList.contains("info")) banner("");
+  if (!keepBanner && $("banner").classList.contains("info")) { banner(""); if (!(S.doc && (S.doc.signatures || []).length)) fieldBanner(); }
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.placing && !document.querySelector("dialog[open]")) stopPlacing(); });
 
@@ -284,7 +348,7 @@ function endRect() {
     b = { x: Math.min(b.x, r.width - w), y: Math.min(b.y, r.height - h), w, h };
     Object.assign(rect.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
   }
-  S.place = { page: +page.dataset.i, frac: { x: b.x / r.width, y: b.y / r.height, w: b.w / r.width, h: b.h / r.height } };
+  S.place = { page: +page.dataset.i, field: null, frac: { x: b.x / r.width, y: b.y / r.height, w: b.w / r.width, h: b.h / r.height } };
   openIdDialog();
 }
 // Displayed-page fractions -> PDF points from the bottom-left of the unrotated page.
@@ -346,9 +410,11 @@ $("formId").addEventListener("submit", e => { if (!S.id) { e.preventDefault(); r
 
 /* Step 2: appearance */
 function stampLines() {
+  // Same wording and date format as Acrobat: 2026.12.19 20:11:17 +05'30'
   const d = new Date(), p2 = n => String(n).padStart(2, "0");
+  const off = -d.getTimezoneOffset(), sign = off >= 0 ? "+" : "-", ao = Math.abs(off);
   const lines = [`Digitally signed by ${S.id.subject}`,
-    `Date: ${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`];
+    `Date: ${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${sign}${p2(Math.floor(ao / 60))}'${p2(ao % 60)}'`];
   if ($("reason").value.trim()) lines.push("Reason: " + $("reason").value.trim());
   if ($("location").value.trim()) lines.push("Location: " + $("location").value.trim());
   return lines;
@@ -397,7 +463,7 @@ async function signNow(pin) {
   try {
     const res = await api("/api/sign", { json: {
       id: S.doc.id, backend: S.id.backend, lib: S.id.lib, slot: S.id.slot, cert: S.id.id, pin,
-      page: S.place.page, box: pdfBox(),
+      page: S.place.page, box: S.place.field ? null : pdfBox(), field: S.place.field || null,
       reason: $("reason").value.trim(), location: $("location").value.trim(), tsa: $("tsa").value.trim() } });
     $("pin").value = "";
     const bytes = Uint8Array.from(atob(res.pdf), c => c.charCodeAt(0));
@@ -411,7 +477,7 @@ async function signNow(pin) {
       where = res.name + " in Downloads";
     }
     $("dlgPin").close(); stopPlacing(true);
-    S.doc.name = res.name; S.doc.signatures = res.signatures; $("docName").textContent = res.name;
+    S.doc.name = res.name; S.doc.signatures = res.signatures; S.doc.fields = res.fields || []; $("docName").textContent = res.name;
     banner(sigSummary(res.signatures) + ` Saved as ${where}.`, "ok");
     renderPages(Date.now());
   } catch (err) {
