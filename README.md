@@ -4,7 +4,7 @@
 for Adobe Acrobat just to sign documents with your Class 3 digital signature.
 Works on **macOS** (Apple Silicon and Intel), **Windows** and Linux.
 
-**Download:** [latest release](https://github.com/codehamsters/tokensign/releases/latest)
+**Website & downloads:** [dscsign.vercel.app](https://dscsign.vercel.app) · [latest release](https://github.com/codehamsters/tokensign/releases/latest)
 
 - **Any token, detected automatically.** HyperPKI (HYP2003), ePass2003, ProxKey,
   mToken CryptoID, Trust Key, Watchdata, SafeNet eToken, Gemalto IDPrime, Bit4id,
@@ -116,8 +116,9 @@ tests/make_test_token.sh
 SOFTHSM2_CONF=tests/.pki/softhsm2.conf pytest tests
 ```
 CI also tests signing through the Windows certificate store (CNG and legacy
-CryptoAPI keys). It builds the apps with PyInstaller and publishes a release
-whenever a `v*` tag is pushed.
+CryptoAPI keys) and builds the apps with PyInstaller. To ship a release, bump
+`__version__` in `tokensign/__init__.py` on `main`: CI publishes `v<version>`
+with all downloads attached. The website in `site/` deploys to Vercel on every push.
 
 ## License
 

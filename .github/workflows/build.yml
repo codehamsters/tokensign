@@ -108,15 +108,39 @@ jobs:
             dist/*.tar.gz
           if-no-files-found: error
 
+  # A release is published automatically whenever the version in tokensign/__init__.py
+  # changes on main (or a v* tag is pushed). Bump the version to ship a new release.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -oP '__version__ = "\K[^"]+' tokensign/__init__.py)
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/download-artifact@v4
+        if: steps.v.outputs.exists == 'false'
         with: { path: artifacts, merge-multiple: true }
-      - run: ls -la artifacts
       - uses: softprops/action-gh-release@v2
+        if: steps.v.outputs.exists == 'false'
         with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: TokenSign ${{ steps.v.outputs.tag }}
           files: artifacts/*
           generate_release_notes: true
+          body: |
+            Download the file for your computer:
+            - **Mac (Apple Silicon M1–M4):** TokenSign-mac-apple-silicon.dmg
+            - **Mac (Intel), or Apple Silicon with an Intel-only token driver:** TokenSign-mac-intel.dmg
+            - **Windows 10/11:** TokenSign-Setup-Windows-x64.exe (or the portable zip)
+            - **Linux:** TokenSign-linux-x64.tar.gz
+
+            Keep your token's driver installed. First launch on Mac: right-click > Open. Windows SmartScreen: More info > Run anyway.
+            Website: https://dscsign.vercel.app
