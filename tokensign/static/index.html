@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokenSign</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #fbfaf7; --text: #1d1d1b; --muted: #6b6a66; --line: #dcd9d1; --paper: #fff;
+    --accent: #1f6f4a; --danger: #b3261e; --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151513; --text: #ecebe6; --muted: #9b9a94; --line: #34332f;
+            --accent: #5fc893; --danger: #ff8a80; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column;
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+
+  .bar { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  .bar .title { font-weight: 650; margin-right: 10px; }
+  .bar .doc { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
+  .bar .grow { flex: 1; }
+  .pageinfo { color: var(--muted); font-size: 13px; min-width: 90px; text-align: center; }
+
+  .btn { background: none; border: 1px solid transparent; color: var(--accent); font: inherit;
+         font-weight: 600; padding: 6px 12px; min-height: 34px; border-radius: var(--radius); cursor: pointer;
+         transition: border-color .15s ease-out, transform .15s ease-out, box-shadow .15s ease-out; }
+  .btn:hover:not(:disabled), .btn:focus-visible { outline: none; border-color: var(--accent);
+    transform: translateY(-1px); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .btn:disabled { color: var(--muted); cursor: default; opacity: .6; }
+  .btn.quiet { color: var(--muted); font-weight: 500; }
+  .btn.quiet:hover:not(:disabled), .btn.quiet:focus-visible { border-color: var(--line); color: var(--text); box-shadow: none; }
+  .btn.sign[aria-pressed="true"] { border-color: var(--accent); }
+  .link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer;
+          text-decoration: underline; text-underline-offset: 3px; }
+
+  .banner { display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .banner.ok { color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .banner.info { box-shadow: inset 3px 0 0 var(--accent); }
+  .banner.err { color: var(--danger); box-shadow: inset 3px 0 0 var(--danger); }
+
+  .area { flex: 1; overflow: auto; position: relative; }
+  .empty { height: 100%; display: grid; place-items: center; padding: 24px; }
+  .drop { width: min(560px, 100%); border: 1px dashed var(--line); border-radius: 14px; padding: 56px 24px;
+          text-align: center; color: var(--muted); cursor: pointer; transition: border-color .15s ease-out; }
+  .drop:hover, .drop:focus-visible, .drop.over { outline: none; border-color: var(--accent); color: var(--text); }
+  .drop b { color: var(--text); font-size: 18px; display: block; margin-bottom: 6px; }
+  .pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 22px 16px 60px; }
+  .page { position: relative; background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 2px 10px rgba(0,0,0,.06); user-select: none; }
+  .page img { display: block; width: 100%; height: 100%; pointer-events: none; }
+  .placing .page { cursor: crosshair; }
+  .rect { position: absolute; border: 2px dashed var(--accent); border-radius: 3px; pointer-events: none; }
+
+  dialog { border: 1px solid var(--line); border-radius: 14px; padding: 0; color: var(--text);
+           background: var(--bg); width: min(520px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  .dlg { padding: 20px 22px 16px; }
+  .dlg h2 { margin: 0 0 4px; font-size: 18px; }
+  .dlg p.sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .dlg .actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 18px; align-items: center; }
+  .dlg .actions .left { margin-right: auto; }
+  .ids { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow: auto; padding: 2px; }
+  .id { text-align: left; background: none; color: var(--text); font: inherit; cursor: pointer; width: 100%;
+        border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; transition: border-color .15s ease-out; }
+  .id:hover:not(:disabled), .id:focus-visible { outline: none; border-color: var(--muted); }
+  .id[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .id:disabled { cursor: default; opacity: .55; }
+  .id b { display: block; }
+  .id small { color: var(--muted); display: block; }
+  .id .bad { color: var(--danger); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input { width: 100%; font: inherit; color: var(--text); background: transparent;
+          border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px;
+          transition: border-color .15s ease-out, box-shadow .15s ease-out; }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .preview { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex;
+             gap: 16px; align-items: center; min-height: 92px; }
+  .preview .big { font-size: 22px; font-weight: 600; line-height: 1.15; flex: 1; word-break: break-word; }
+  .preview .small { font-size: 12px; line-height: 1.4; flex: 1; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .err { color: var(--danger); font-size: 14px; min-height: 20px; margin-top: 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .id, input, .drop { transition: none; }
+    .btn:hover:not(:disabled) { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <span class="title">TokenSign</span>
+  <button class="btn quiet" id="openBtn">Open…</button>
+  <span class="doc" id="docName"></span>
+  <span class="grow"></span>
+  <span class="pageinfo" id="pageInfo"></span>
+  <button class="btn sign" id="signBtn" disabled aria-pressed="false">Digitally sign</button>
+</div>
+<div id="banner" class="banner" hidden></div>
+
+<div class="area" id="area">
+  <div class="empty" id="empty">
+    <div class="drop" id="drop" tabindex="0" role="button">
+      <b>Open a PDF to sign</b>
+      Drop it here, or click to choose a file
+    </div>
+  </div>
+  <div class="pages" id="pages" hidden></div>
+</div>
+<input type="file" id="file" accept="application/pdf,.pdf" hidden>
+
+<dialog id="dlgId">
+  <form method="dialog" class="dlg" id="formId">
+    <h2>Sign with a Digital ID</h2>
+    <p class="sub">Choose the Digital ID on your token that you want to sign with.</p>
+    <div class="ids" id="ids"></div>
+    <div class="err" id="idErr"></div>
+    <div id="libBox" hidden>
+      <label for="libPath">Token driver (PKCS#11 library)</label>
+      <div style="display:flex;gap:6px"><input id="libPath" placeholder="/usr/local/lib/…dylib or C:\Windows\System32\…dll">
+        <button type="button" class="btn" id="useLib">Use</button></div>
+    </div>
+    <div class="actions">
+      <span class="left"><button type="button" class="btn quiet" id="refreshIds">Refresh</button>
+        <button type="button" class="link" id="showLib" style="font-size:13px">Token not listed?</button></span>
+      <button type="button" class="btn quiet" id="cancelId">Cancel</button>
+      <button type="submit" class="btn" id="continueId" disabled>Continue</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPreview">
+  <form method="dialog" class="dlg" id="formPreview">
+    <h2 id="previewTitle">Sign as …</h2>
+    <p class="sub">This is how the signature will appear on the document.</p>
+    <div class="preview"><div class="big" id="pvName"></div><div class="small" id="pvText"></div></div>
+    <div class="row2">
+      <div><label for="reason">Reason (optional)</label><input id="reason" placeholder="I approve this document"></div>
+      <div><label for="location">Location (optional)</label><input id="location" placeholder="New Delhi"></div>
+    </div>
+    <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Timestamp server (optional)</summary>
+      <label for="tsa">Adds a trusted time from the internet</label>
+      <input id="tsa" placeholder="http://timestamp.digicert.com">
+    </details>
+    <div class="actions">
+      <button type="button" class="btn quiet left" id="backPreview">Back</button>
+      <button type="submit" class="btn" id="doSign">Sign</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPin">
+  <form method="dialog" class="dlg" id="formPin">
+    <h2>Enter token PIN</h2>
+    <p class="sub" id="pinSub">Your token will sign the document.</p>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" autocomplete="off">
+    <div class="err" id="pinErr"></div>
+    <div class="actions">
+      <button type="button" class="btn quiet" id="cancelPin">Cancel</button>
+      <button type="submit" class="btn" id="okPin">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const KEY = "__KEY__";
+const $ = id => document.getElementById(id);
+const SCALE = 1.5;
+const S = { doc: null, ids: [], id: null, place: null, saveHandle: null, placing: false };
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({ "X-Key": KEY }, opts.headers || {});
+  if (opts.json !== undefined) { opts.method = opts.method || "POST"; opts.body = JSON.stringify(opts.json);
+    opts.headers["Content-Type"] = "application/json"; delete opts.json; }
+  const r = await fetch(path, opts);
+  const body = (r.headers.get("content-type") || "").includes("json") ? await r.json() : null;
+  if (!r.ok) throw new Error((body && body.error) || `Something went wrong (${r.status}).`);
+  return body;
+}
+function banner(text, kind = "info") {
+  const b = $("banner"); b.hidden = !text; b.className = "banner " + kind; b.textContent = text || "";
+}
+// Lets the app stop by itself once this window is closed.
+setInterval(() => api("/api/ping", { json: {} }).catch(() => {}), 5000);
+
+/* open PDF */
+const drop = $("drop"), fileIn = $("file");
+$("openBtn").addEventListener("click", () => fileIn.click());
+drop.addEventListener("click", () => fileIn.click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } });
+for (const el of [drop, $("area")]) {
+  el.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  el.addEventListener("dragleave", () => drop.classList.remove("over"));
+  el.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); drop.classList.remove("over");
+    const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+}
+fileIn.addEventListener("change", () => { if (fileIn.files[0]) openFile(fileIn.files[0]); fileIn.value = ""; });
+
+async function openFile(f) {
+  const fd = new FormData(); fd.append("pdf", f);
+  try { showDoc(await api("/api/upload", { method: "POST", body: fd })); }
+  catch (e) { banner(e.message, "err"); }
+}
+function showDoc(doc) {
+  S.doc = doc; S.saveHandle = null; stopPlacing();
+  $("docName").textContent = doc.name; $("empty").hidden = true; $("pages").hidden = false;
+  $("signBtn").disabled = false;
+  document.title = doc.name + " · TokenSign";
+  const sigs = doc.signatures || [];
+  banner(sigs.length ? sigSummary(sigs) : "", sigs.length ? (sigs.every(s => s.intact) ? "ok" : "err") : "info");
+  renderPages();
+}
+function sigSummary(sigs) {
+  const names = [...new Set(sigs.map(s => s.signer))].join(", ");
+  return sigs.every(s => s.intact)
+    ? `✓ Signed by ${names}. The document has not been changed since it was signed.`
+    : `✗ A signature is broken: the document was changed after it was signed.`;
+}
+function renderPages(bust = 0) {
+  const box = $("pages"); box.innerHTML = "";
+  const maxW = Math.min(900, $("area").clientWidth - 48);
+  S.doc.pages.forEach((p, i) => {
+    const [x0, y0, x1, y1] = p.mediabox, rot = ((p.rotation % 360) + 360) % 360;
+    let w = x1 - x0, h = y1 - y0; if (rot === 90 || rot === 270) [w, h] = [h, w];
+    const disp = Math.min(maxW, w * 1.35), dh = disp * h / w;
+    const el = document.createElement("div"); el.className = "page"; el.dataset.i = i;
+    el.style.width = disp + "px"; el.style.height = dh + "px";
+    const img = document.createElement("img"); img.loading = "lazy"; img.alt = `Page ${i + 1}`;
+    img.src = `/api/page/${S.doc.id}/${i}?scale=${SCALE}&k=${encodeURIComponent(KEY)}&t=${bust}`;
+    el.append(img); box.append(el);
+    el.addEventListener("pointerdown", startRect);
+  });
+  updatePageInfo();
+}
+$("area").addEventListener("scroll", updatePageInfo);
+function updatePageInfo() {
+  if (!S.doc) return;
+  const pages = [...document.querySelectorAll(".page")], mid = $("area").getBoundingClientRect().top + 120;
+  let cur = 0; pages.forEach((p, i) => { if (p.getBoundingClientRect().top < mid) cur = i; });
+  $("pageInfo").textContent = `Page ${cur + 1} of ${S.doc.pages.length}`;
+}
+
+/* Digitally sign: draw the box, like Adobe */
+$("signBtn").addEventListener("click", () => S.placing ? stopPlacing() : startPlacing());
+function startPlacing() {
+  S.placing = true; $("area").classList.add("placing"); $("signBtn").setAttribute("aria-pressed", "true");
+  banner("Drag a rectangle where you want the signature to appear. Press Esc to cancel.", "info");
+}
+function stopPlacing(keepBanner) {
+  S.placing = false; $("area").classList.remove("placing"); $("signBtn").setAttribute("aria-pressed", "false");
+  document.querySelectorAll(".rect").forEach(r => r.remove());
+  if (!keepBanner && $("banner").classList.contains("info")) banner("");
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.placing && !document.querySelector("dialog[open]")) stopPlacing(); });
+
+let drag = null;
+function startRect(e) {
+  if (!S.placing) return;
+  const page = e.currentTarget, r = page.getBoundingClientRect();
+  document.querySelectorAll(".rect").forEach(x => x.remove());
+  const rect = document.createElement("div"); rect.className = "rect"; page.append(rect);
+  drag = { page, rect, sx: e.clientX - r.left, sy: e.clientY - r.top, r };
+  page.setPointerCapture(e.pointerId);
+  page.addEventListener("pointermove", moveRect); page.addEventListener("pointerup", endRect, { once: true });
+  moveRect(e);
+}
+function moveRect(e) {
+  if (!drag) return;
+  const { r, sx, sy, rect } = drag;
+  const x = Math.max(0, Math.min(r.width, e.clientX - r.left)), y = Math.max(0, Math.min(r.height, e.clientY - r.top));
+  drag.box = { x: Math.min(x, sx), y: Math.min(y, sy), w: Math.abs(x - sx), h: Math.abs(y - sy) };
+  Object.assign(rect.style, { left: drag.box.x + "px", top: drag.box.y + "px", width: drag.box.w + "px", height: drag.box.h + "px" });
+}
+function endRect() {
+  const { page, box, r, rect } = drag; page.removeEventListener("pointermove", moveRect); drag = null;
+  let b = box;
+  if (b.w < 25 || b.h < 12) { // a plain click: use a standard-size box there
+    const w = r.width * 0.36, h = w * 0.33;
+    b = { x: Math.min(b.x, r.width - w), y: Math.min(b.y, r.height - h), w, h };
+    Object.assign(rect.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
+  }
+  S.place = { page: +page.dataset.i, frac: { x: b.x / r.width, y: b.y / r.height, w: b.w / r.width, h: b.h / r.height } };
+  openIdDialog();
+}
+// Displayed-page fractions -> PDF points from the bottom-left of the unrotated page.
+function pdfBox() {
+  const p = S.doc.pages[S.place.page], [x0, y0, x1, y1] = p.mediabox, f = S.place.frac;
+  const rot = ((p.rotation % 360) + 360) % 360, W = x1 - x0, H = y1 - y0;
+  const VW = (rot === 90 || rot === 270) ? H : W, VH = (rot === 90 || rot === 270) ? W : H;
+  const toPdf = (vx, vy) => {
+    if (rot === 90)  return [x0 + vy, y0 + vx];
+    if (rot === 180) return [x0 + W - vx, y0 + vy];
+    if (rot === 270) return [x0 + W - vy, y0 + H - vx];
+    return [x0 + vx, y0 + H - vy];
+  };
+  const [ax, ay] = toPdf(f.x * VW, f.y * VH), [bx, by] = toPdf((f.x + f.w) * VW, (f.y + f.h) * VH);
+  return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)].map(v => Math.round(v * 100) / 100);
+}
+
+/* Step 1: Digital ID */
+async function openIdDialog() { $("idErr").textContent = ""; $("dlgId").showModal(); await loadIds(); }
+async function loadIds() {
+  const box = $("ids"); box.innerHTML = "<span class='muted'>Looking for your token…</span>";
+  $("continueId").disabled = true; S.id = null;
+  try { S.ids = await api("/api/ids"); } catch (e) { box.innerHTML = ""; $("idErr").textContent = e.message; return; }
+  box.innerHTML = "";
+  if (!S.ids.length) {
+    box.innerHTML = "<span class='muted'>No Digital ID found. Plug in your token and press Refresh.</span>";
+    return;
+  }
+  S.ids.forEach((c, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "id"; b.dataset.i = i;
+    const n = document.createElement("b"); n.textContent = c.subject;
+    const m1 = document.createElement("small"); m1.textContent = `Issued by ${c.issuer}`;
+    const m2 = document.createElement("small");
+    m2.textContent = `Valid until ${new Date(c.not_after).toLocaleDateString()} · ${c.backend === "store" ? "via " + c.token : "on " + c.brand + (c.token && c.token !== c.brand ? " (" + c.token + ")" : "")}`;
+    b.append(n, m1, m2);
+    if (c.expired) { const w = document.createElement("small"); w.className = "bad"; w.textContent = "Expired"; b.append(w); b.disabled = true; }
+    b.addEventListener("click", () => pickId(i));
+    b.addEventListener("dblclick", () => { if (!b.disabled) { pickId(i); $("formId").requestSubmit(); } });
+    box.append(b);
+  });
+  const first = S.ids.findIndex(c => !c.expired);
+  if (first >= 0) pickId(first);
+}
+function pickId(i) {
+  S.id = S.ids[i];
+  document.querySelectorAll(".id").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === i)));
+  $("continueId").disabled = false;
+}
+$("refreshIds").addEventListener("click", loadIds);
+$("showLib").addEventListener("click", () => { $("libBox").hidden = false; $("libPath").focus(); });
+$("useLib").addEventListener("click", async () => {
+  const p = $("libPath").value.trim(); if (!p) return;
+  try { await api("/api/setlib", { json: { lib: p } }); $("idErr").textContent = ""; loadIds(); }
+  catch (e) { $("idErr").textContent = e.message; }
+});
+$("cancelId").addEventListener("click", () => { $("dlgId").close(); stopPlacing(); });
+$("dlgId").addEventListener("cancel", () => stopPlacing());
+$("formId").addEventListener("submit", e => { if (!S.id) { e.preventDefault(); return; } openPreview(); });
+
+/* Step 2: appearance */
+function stampLines() {
+  const d = new Date(), p2 = n => String(n).padStart(2, "0");
+  const lines = [`Digitally signed by ${S.id.subject}`,
+    `Date: ${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`];
+  if ($("reason").value.trim()) lines.push("Reason: " + $("reason").value.trim());
+  if ($("location").value.trim()) lines.push("Location: " + $("location").value.trim());
+  return lines;
+}
+function updatePreview() {
+  $("pvName").textContent = S.id.subject; $("pvText").textContent = "";
+  stampLines().forEach((l, i) => { if (i) $("pvText").append(document.createElement("br")); $("pvText").append(l); });
+}
+function openPreview() { $("previewTitle").textContent = `Sign as "${S.id.subject}"`; updatePreview(); $("dlgPreview").showModal(); }
+["reason", "location"].forEach(id => $(id).addEventListener("input", updatePreview));
+$("backPreview").addEventListener("click", () => { $("dlgPreview").close(); $("dlgId").showModal(); });
+$("dlgPreview").addEventListener("cancel", () => stopPlacing());
+$("formPreview").addEventListener("submit", async e => {
+  // Like Adobe: choose where to save, then enter the PIN. Browsers without a save
+  // dialog (Safari, Firefox) save to Downloads instead.
+  S.saveHandle = null;
+  if (window.showSaveFilePicker) {
+    e.preventDefault();
+    try {
+      S.saveHandle = await window.showSaveFilePicker({ suggestedName: signedName(S.doc.name),
+        types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }] });
+    } catch (err) { if (err.name === "AbortError") return; S.saveHandle = null; }
+    $("dlgPreview").close();
+  }
+  if (S.id.backend === "store") { $("dlgPreview").close(); signNow(""); } else openPin();
+});
+function signedName(n) { const s = n.replace(/\.pdf$/i, ""); return (s.endsWith("-signed") ? s : s + "-signed") + ".pdf"; }
+
+/* Step 3: PIN, then the token signs */
+function openPin() {
+  $("pin").value = ""; $("pinErr").textContent = "";
+  $("pinSub").textContent = `Enter the PIN for your ${S.id.brand} token${S.id.token && S.id.token !== S.id.brand ? ' "' + S.id.token + '"' : ""} to sign.`;
+  $("okPin").disabled = false; $("dlgPin").showModal(); $("pin").focus();
+}
+$("cancelPin").addEventListener("click", () => { $("dlgPin").close(); stopPlacing(); });
+$("dlgPin").addEventListener("cancel", () => stopPlacing());
+$("formPin").addEventListener("submit", e => {
+  e.preventDefault();
+  const pin = $("pin").value; if (!pin) { $("pinErr").textContent = "Enter the PIN."; return; }
+  $("okPin").disabled = true; $("pinErr").textContent = ""; $("pinSub").textContent = "Signing on your token…";
+  signNow(pin);
+});
+async function signNow(pin) {
+  const viaStore = S.id.backend === "store";
+  if (viaStore) banner("Your token's PIN window will appear. Enter your PIN there to sign.", "info");
+  try {
+    const res = await api("/api/sign", { json: {
+      id: S.doc.id, backend: S.id.backend, lib: S.id.lib, slot: S.id.slot, cert: S.id.id, pin,
+      page: S.place.page, box: pdfBox(),
+      reason: $("reason").value.trim(), location: $("location").value.trim(), tsa: $("tsa").value.trim() } });
+    $("pin").value = "";
+    const bytes = Uint8Array.from(atob(res.pdf), c => c.charCodeAt(0));
+    let where;
+    if (S.saveHandle) {
+      const w = await S.saveHandle.createWritable(); await w.write(bytes); await w.close(); where = S.saveHandle.name;
+    } else {
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: res.name });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      where = res.name + " in Downloads";
+    }
+    $("dlgPin").close(); stopPlacing(true);
+    S.doc.name = res.name; S.doc.signatures = res.signatures; $("docName").textContent = res.name;
+    banner(sigSummary(res.signatures) + ` Saved as ${where}.`, "ok");
+    renderPages(Date.now());
+  } catch (err) {
+    if (viaStore) { banner(err.message, "err"); stopPlacing(true); return; }
+    $("pinErr").textContent = err.message;
+    $("pinSub").textContent = `Enter the PIN for your token "${S.id.token}" to sign.`;
+    $("okPin").disabled = false; $("pin").select();
+  }
+}
+
+/* a PDF opened with the app (double-click / Open With) */
+(async () => {
+  const pre = new URLSearchParams(location.search).get("doc");
+  if (pre) { try { showDoc(await api(`/api/doc/${pre}`)); } catch (e) { banner(e.message, "err"); } }
+})();
+</script>
+</body>
+</html>

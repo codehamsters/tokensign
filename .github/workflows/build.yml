@@ -1,0 +1,116 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install SoftHSM (pretend token)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq softhsm2 opensc
+      - run: pip install . pytest
+      - run: tests/make_test_token.sh
+      - run: SOFTHSM2_CONF=tests/.pki/softhsm2.conf pytest -v tests
+
+  test-windows-store:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install . pytest
+      - name: Test with a CNG (KSP) certificate
+        shell: pwsh
+        run: |
+          $c = New-SelfSignedCertificate -Subject "CN=TOKENSIGN CNG TEST" -CertStoreLocation Cert:\CurrentUser\My `
+            -KeyUsage DigitalSignature,NonRepudiation -KeyAlgorithm RSA -KeyLength 2048 `
+            -Provider "Microsoft Software Key Storage Provider"
+          $env:TOKENSIGN_TEST_THUMB = $c.Thumbprint
+          pytest -v tests/test_oscert.py
+      - name: Test with a legacy CryptoAPI (CSP) certificate
+        shell: pwsh
+        run: |
+          $c = New-SelfSignedCertificate -Subject "CN=TOKENSIGN CSP TEST" -CertStoreLocation Cert:\CurrentUser\My `
+            -KeyUsage DigitalSignature,NonRepudiation -KeyAlgorithm RSA -KeyLength 2048 `
+            -Provider "Microsoft Enhanced RSA and AES Cryptographic Provider" -KeySpec Signature
+          $env:TOKENSIGN_TEST_THUMB = $c.Thumbprint
+          pytest -v tests/test_oscert.py
+
+  build:
+    needs: [test-linux, test-windows-store]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-14, name: mac-apple-silicon }
+          - { os: macos-15-intel, name: mac-intel }
+          - { os: windows-latest, name: windows-x64 }
+          - { os: ubuntu-22.04, name: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install . pyinstaller
+      - name: Build app
+        run: pyinstaller --noconfirm --distpath dist --workpath build packaging/tokensign.spec
+      - name: Smoke test
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then dist/TokenSign/TokenSign.exe libs; else dist/TokenSign/TokenSign libs; fi
+      - name: Smoke test (macOS)
+        if: runner.os == 'macOS'
+        run: dist/TokenSign.app/Contents/MacOS/TokenSign libs
+
+      - name: Package macOS DMG
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep -s - dist/TokenSign.app
+          mkdir -p dmg && cp -R dist/TokenSign.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname TokenSign -srcfolder dmg -ov -format UDZO "dist/TokenSign-${{ matrix.name }}.dmg"
+      - name: Package Windows installer and zip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $v = python -c "import tokensign; print(tokensign.__version__)"
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging\windows-installer.iss
+          Compress-Archive -Path dist\TokenSign -DestinationPath dist\TokenSign-windows-x64-portable.zip
+      - name: Package Linux tarball
+        if: runner.os == 'Linux'
+        run: tar -C dist -czf dist/TokenSign-linux-x64.tar.gz TokenSign
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TokenSign-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - run: ls -la artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
