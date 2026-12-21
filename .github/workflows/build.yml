@@ -75,10 +75,15 @@ jobs:
         if: runner.os != 'macOS'
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then dist/DSCSign/DSCSign.exe libs; else dist/DSCSign/DSCSign libs; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            dist/DSCSign/DSCSign.exe libs
+            dist/DSCSign/DSCSign.exe window-check  # the in-app window must work in the bundle
+          else dist/DSCSign/DSCSign libs; fi
       - name: Smoke test (macOS)
         if: runner.os == 'macOS'
-        run: dist/DSCSign.app/Contents/MacOS/DSCSign libs
+        run: |
+          dist/DSCSign.app/Contents/MacOS/DSCSign libs
+          dist/DSCSign.app/Contents/MacOS/DSCSign window-check  # the in-app window must work in the bundle
 
       - name: Package macOS DMG
         if: runner.os == 'macOS'

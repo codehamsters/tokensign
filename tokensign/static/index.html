@@ -20,7 +20,11 @@
          font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
 
   .bar { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-  .bar .title { font-weight: 650; margin-right: 10px; }
+  .bar .title { font-weight: 650; margin-right: 10px; display: inline-flex; align-items: center; gap: 8px; }
+  .mark { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2;
+          stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .mark.big { width: 52px; height: 52px; stroke-width: 1.6; }
+  .bar, .welcome { -webkit-user-select: none; user-select: none; }
   .bar .doc { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
   .bar .grow { flex: 1; }
   .pageinfo { color: var(--muted); font-size: 13px; min-width: 90px; text-align: center; }
@@ -44,7 +48,21 @@
 
   .area { flex: 1; overflow: auto; position: relative; }
   .empty { height: 100%; display: grid; place-items: center; padding: 24px; }
-  .drop { width: min(560px, 100%); border: 1px dashed var(--line); border-radius: 14px; padding: 56px 24px;
+  .welcome { width: min(620px, 100%); display: flex; flex-direction: column; gap: 22px;
+             animation: rise .28s ease-out both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .hero { text-align: center; }
+  .hero h1 { font-size: 24px; font-weight: 650; letter-spacing: -.01em; margin: 12px 0 6px; }
+  .hero p { margin: 0; color: var(--muted); }
+  kbd { font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted);
+        border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px; margin-left: 6px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .steps li { font-size: 13px; color: var(--muted); }
+  .steps b { display: block; color: var(--text); font-size: 14px; margin-bottom: 2px; }
+  .steps span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+                border: 1px solid var(--accent); color: var(--accent); font-size: 12px; font-weight: 650; margin-bottom: 8px; }
+  @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+  .drop { width: 100%; border: 1px dashed var(--line); border-radius: 14px; padding: 40px 24px;
           text-align: center; color: var(--muted); cursor: pointer; transition: border-color .15s ease-out; }
   .drop:hover, .drop:focus-visible, .drop.over { outline: none; border-color: var(--accent); color: var(--text); }
   .drop b { color: var(--text); font-size: 18px; display: block; margin-bottom: 6px; }
@@ -99,6 +117,7 @@
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) {
     .btn, .id, input, .drop { transition: none; }
+    .welcome { animation: none; }
     .btn:hover:not(:disabled) { transform: none; }
   }
 </style>
@@ -106,7 +125,7 @@
 <body>
 
 <div class="bar">
-  <span class="title">DSCSign</span>
+  <span class="title"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4.5h12a2 2 0 0 1 2 2v12.5M17 27.5H8a2 2 0 0 1-2-2v-19a2 2 0 0 1 2-2"/><path d="M10 10h8M10 14h8M10 21l3 3 6-6"/><rect x="20" y="20.5" width="8" height="8" rx="2"/></svg>DSCSign</span>
   <button class="btn quiet" id="openBtn">Open…</button>
   <span class="doc" id="docName"></span>
   <span class="grow"></span>
@@ -117,9 +136,20 @@
 
 <div class="area" id="area">
   <div class="empty" id="empty">
-    <div class="drop" id="drop" tabindex="0" role="button">
-      <b>Open a PDF to sign</b>
-      Drop it here, or click to choose a file
+    <div class="welcome">
+      <div class="hero"><svg class="mark big" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4.5h12a2 2 0 0 1 2 2v12.5M17 27.5H8a2 2 0 0 1-2-2v-19a2 2 0 0 1 2-2"/><path d="M10 10h8M10 14h8M10 21l3 3 6-6"/><rect x="20" y="20.5" width="8" height="8" rx="2"/></svg>
+        <h1>Sign a PDF with your DSC token</h1>
+        <p>Plug in your USB token, open the PDF, and sign it here. Nothing leaves this computer.</p>
+      </div>
+      <div class="drop" id="drop" tabindex="0" role="button">
+        <b>Open a PDF</b>
+        Drop it here, or click to choose a file <kbd id="openKey">Ctrl O</kbd>
+      </div>
+      <ol class="steps">
+        <li><span>1</span><b>Open the PDF</b>Any PDF, including MCA and GST forms.</li>
+        <li><span>2</span><b>Place your signature</b>Click a signature field or draw a box.</li>
+        <li><span>3</span><b>Enter your PIN</b>Your token signs. Choose where to save.</li>
+      </ol>
     </div>
   </div>
   <div class="pages" id="pages" hidden></div>
@@ -208,6 +238,14 @@ setInterval(() => api("/api/ping", { json: {} }).catch(() => {}), 5000);
 /* open PDF */
 const drop = $("drop"), fileIn = $("file");
 $("openBtn").addEventListener("click", () => fileIn.click());
+const isMac = /Mac/.test(navigator.platform);
+$("openKey").textContent = isMac ? "⌘O" : "Ctrl O";
+$("openBtn").title = `Open a PDF (${isMac ? "⌘O" : "Ctrl+O"})`;
+document.addEventListener("keydown", e => {
+  if ((isMac ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === "o" && !document.querySelector("dialog[open]")) {
+    e.preventDefault(); fileIn.click();
+  }
+});
 drop.addEventListener("click", () => fileIn.click());
 drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } });
 for (const el of [drop, $("area")]) {
@@ -430,8 +468,13 @@ $("dlgPreview").addEventListener("cancel", () => stopPlacing());
 $("formPreview").addEventListener("submit", async e => {
   // Like Adobe: choose where to save, then enter the PIN. Browsers without a save
   // dialog (Safari, Firefox) save to Downloads instead.
-  S.saveHandle = null;
-  if (window.showSaveFilePicker) {
+  S.saveHandle = null; S.nativeSave = null;
+  if (nativeApi()) {
+    e.preventDefault();
+    const chosen = await nativeApi().choose_save(signedName(S.doc.name));
+    if (!chosen) return;  // Save dialog cancelled
+    S.nativeSave = chosen; $("dlgPreview").close();
+  } else if (window.showSaveFilePicker) {
     e.preventDefault();
     try {
       S.saveHandle = await window.showSaveFilePicker({ suggestedName: signedName(S.doc.name),
@@ -441,6 +484,8 @@ $("formPreview").addEventListener("submit", async e => {
   }
   if (S.id.backend === "store") { $("dlgPreview").close(); signNow(""); } else openPin();
 });
+// In the DSCSign app window, saving goes through the app's own Save dialog.
+function nativeApi() { return window.pywebview && window.pywebview.api && window.pywebview.api.choose_save ? window.pywebview.api : null; }
 function signedName(n) { const s = n.replace(/\.pdf$/i, ""); return (s.endsWith("-signed") ? s : s + "-signed") + ".pdf"; }
 
 /* Step 3: PIN, then the token signs */
@@ -468,7 +513,9 @@ async function signNow(pin) {
     $("pin").value = "";
     const bytes = Uint8Array.from(atob(res.pdf), c => c.charCodeAt(0));
     let where;
-    if (S.saveHandle) {
+    if (S.nativeSave) {
+      where = await nativeApi().save_signed(S.doc.id);
+    } else if (S.saveHandle) {
       const w = await S.saveHandle.createWritable(); await w.write(bytes); await w.close(); where = S.saveHandle.name;
     } else {
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
