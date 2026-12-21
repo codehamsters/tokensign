@@ -270,6 +270,73 @@ def _open_window(url):
     webbrowser.open(url)
 
 
+class Bridge:
+    """Functions the page can call in the native window (window.pywebview.api)."""
+
+    def __init__(self):
+        self.window = None
+        self._save_path = None
+
+    def choose_save(self, suggested_name):
+        """Native Save dialog, shown before the PIN like Adobe. Returns the file name or None."""
+        import webview
+        res = self.window.create_file_dialog(
+            webview.FileDialog.SAVE, directory=os.path.expanduser("~/Documents"),
+            save_filename=suggested_name, file_types=("PDF document (*.pdf)",))
+        path = res[0] if isinstance(res, (list, tuple)) else res
+        if not path:
+            return None
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        self._save_path = path
+        return os.path.basename(path)
+
+    def save_signed(self, did):
+        """Write the signed PDF to the place chosen in choose_save. Returns the file name."""
+        d = DOCS.get(did)
+        if not d or not self._save_path:
+            raise ValueError("Nothing to save.")
+        with open(self._save_path, "wb") as fh:
+            fh.write(d["data"])
+        name, self._save_path = os.path.basename(self._save_path), None
+        return name
+
+
+def _native_ok():
+    """True when an in-app window (WebKit on Mac, WebView2 on Windows) can be shown."""
+    if os.environ.get("DSCSIGN_BROWSER"):
+        return False
+    if not (sys.platform == "darwin" or sys.platform.startswith("win")):
+        return False  # Linux keeps the browser window: GTK/Qt webviews aren't bundled
+    try:
+        import webview  # noqa: F401
+        if sys.platform.startswith("win"):
+            from webview.platforms import winforms
+            # Without the Edge WebView2 runtime pywebview falls back to Internet Explorer.
+            return winforms.renderer == "edgechromium"
+        from webview.platforms import cocoa  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def _run_native(url):
+    import webview
+    bridge = Bridge()
+    dark = False
+    if sys.platform == "darwin":
+        try:
+            out = subprocess.run(["defaults", "read", "-g", "AppleInterfaceStyle"],
+                                 capture_output=True, text=True, timeout=2).stdout
+            dark = "Dark" in out
+        except (OSError, subprocess.SubprocessError):
+            pass
+    bridge.window = webview.create_window(
+        "DSCSign", url, js_api=bridge, width=1180, height=820, min_size=(720, 520),
+        background_color="#151513" if dark else "#fbfaf7", text_select=False)
+    webview.start()  # blocks until the window is closed
+
+
 def _watchdog():
     """Stop the app once its window has been closed for a while."""
     while True:
@@ -291,10 +358,22 @@ def run(port=0, open_browser=True, lib=None, open_file=None, stay=False):
             DOCS[did] = {"name": os.path.basename(open_file), "data": fh.read()}
         url += f"?doc={did}"
     print(f"DSCSign is running at {url}  (it stops when you close its window)")
+    import logging
+    logging.getLogger("werkzeug").setLevel(logging.WARNING)
+    if open_browser and not stay and _native_ok():
+        threading.Thread(target=lambda: app.run(host="127.0.0.1", port=port, debug=False, threaded=True),
+                         daemon=True).start()
+        try:
+            _run_native(url)
+            os._exit(0)  # window closed: quit
+        except Exception as e:  # noqa: BLE001 - any webview failure: use the browser instead
+            print(f"In-app window unavailable ({e}); opening the browser.")
+            _open_window(url)
+            threading.Thread(target=_watchdog, daemon=True).start()
+            while True:
+                time.sleep(3600)
     if open_browser:
         threading.Timer(0.6, lambda: _open_window(url)).start()
     if not stay:
         threading.Thread(target=_watchdog, daemon=True).start()
-    import logging
-    logging.getLogger("werkzeug").setLevel(logging.WARNING)
     app.run(host="127.0.0.1", port=port, debug=False, threaded=True)

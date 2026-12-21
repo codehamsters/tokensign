@@ -17,6 +17,21 @@ for pkg in ("pyhanko", "pyhanko_certvalidator", "pypdfium2", "pypdfium2_raw"):
     hiddenimports += h
 datas += collect_data_files("reportlab")
 
+# In-app window (pywebview): WebKit on macOS, Edge WebView2 on Windows. Linux uses the browser.
+if sys.platform == "darwin" or sys.platform.startswith("win"):
+    d, b, h = collect_all("webview")
+    datas += d
+    binaries += b
+    hiddenimports += [m for m in h if not any(x in m for x in (".qt", ".gtk", ".cef", ".android"))]
+    hiddenimports += ["webview.platforms.cocoa"] if sys.platform == "darwin" else \
+        ["webview.platforms.winforms", "webview.platforms.edgechromium", "clr"]
+    if sys.platform.startswith("win"):
+        for pkg in ("pythonnet", "clr_loader"):
+            d, b, h = collect_all(pkg)
+            datas += d
+            binaries += b
+            hiddenimports += h
+
 icon_mac = os.path.join(ROOT, "packaging", "icon.icns")
 icon_win = os.path.join(ROOT, "packaging", "icon.ico")
 
@@ -26,7 +41,8 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "matplotlib", "numpy", "pytest", "playwright"],
+    excludes=["tkinter", "matplotlib", "numpy", "pytest", "playwright", "PyQt5", "PyQt6",
+              "PySide2", "PySide6", "qtpy", "gi", "cefpython3"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(
@@ -49,7 +65,7 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleDisplayName": "DSCSign",
             "CFBundleShortVersionString": __version__,
-            "LSUIElement": True,  # runs in the background; the window is the browser
+            "LSUIElement": False,  # a normal app: Dock icon, menu bar, its own window
             "NSHighResolutionCapable": True,
             "CFBundleDocumentTypes": [{
                 "CFBundleTypeName": "PDF document",

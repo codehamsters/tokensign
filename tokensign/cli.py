@@ -43,6 +43,7 @@ def main(argv=None):
     ap.add_argument("--lib", help="path to the token's PKCS#11 library")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("libs", help="show PKCS#11 libraries found on this computer")
+    sub.add_parser("window-check", help="say whether the in-app window can be used")
     sub.add_parser("list", help="show tokens and the certificates on them")
     s = sub.add_parser("sign", help="sign a PDF")
     s.add_argument("pdf")
@@ -69,6 +70,16 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     try:
+        if a.cmd == "window-check":
+            # Fails loudly if the window's parts are missing from the build (used by CI).
+            if sys.platform == "darwin":
+                from webview.platforms import cocoa  # noqa: F401
+            elif sys.platform.startswith("win"):
+                from webview.platforms import winforms
+                print("Windows renderer: " + winforms.renderer)
+            from .web import _native_ok
+            print("in-app window: " + ("yes" if _native_ok() else "no, the browser is used"))
+            return
         if a.cmd == "libs":
             for p in libs.candidate_libraries():
                 try:
